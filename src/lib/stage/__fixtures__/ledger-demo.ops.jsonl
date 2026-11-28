@@ -6,3 +6,5 @@
 {"op":"animate","id":"animate-2","target":"ledger","animation":"highlight","part":{"row":2},"anchor":{"speech":"sp_1","char":298}}
 {"op":"animate","id":"animate-3","target":"ledger","animation":"highlight","part":{"row":2},"off":true,"anchor":{"speech":"sp_1","char":402}}
 {"op":"animate","id":"animate-4","target":"ledger","animation":"indicate","part":{"row":2,"col":9},"anchor":{"speech":"sp_1","char":402}}
+{"op":"add","id":"methods","kind":"chart","region":"board","layer":"scene","props":{"type":"bar","categories":["FIFO","LIFO","المتوسط المرجح"],"series":[{"name":"تكلفة المنصرف","values":[77500,85000,80500]}],"yLabel":"ريال"},"meaning":"مقارنة تكلفة المنصرف بطرق تقييم المخزون","anchor":{"speech":"sp_1","char":520},"wide":true,"enter":"create"}
+{"op":"update","id":"update-4","target":"methods","change":{"setData":{"series":[{"name":"تكلفة المنصرف","values":[90000,95000,92000]}]}},"anchor":{"speech":"sp_1","char":775}}

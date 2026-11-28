@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/op.ts
-   Commit: fdc8a9b89d331bf65d61738eb2fe33c0ca0bf4c8 (base of the contract v5 working tree)
+   Commit: a708bd9a952edb82d0b7cd17ebeb93cd2f87aa0c (base of the issue #21 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
@@ -12,12 +12,13 @@
  * (indicate or highlight something already drawn), `remove` (fade an element out), `move`,
  * `transform` (one element into another) and `scene` (put the current Scene aside and open a new
  * one, or restore the Scene put aside), and `update` (edit an element in place). Kinds: `note`, `text`, `tex`,
- * `derivation` (ops/text.ts), `table` (ops/table.ts), and `axes`, `plot`, `dot`, `line`, `arrow`,
+ * `derivation` (ops/text.ts), `table` (ops/table.ts), `chart` (ops/chart.ts), and `axes`, `plot`, `dot`, `line`, `arrow`,
  * `shape` (ops/figure.ts).
  * The web client vendors a copy of this file; keep it free of imports other than zod, and use
  * only the zod API that exists in both zod 3.25 and zod 4.
  */
 import { z } from "zod";
+import { ChartPartSchema, ChartPropsSchema, SetDataChangeSchema, sameChartPart } from "./ops/chart";
 import {
   AxesPropsSchema,
   DotPropsSchema,
@@ -101,6 +102,7 @@ export const AddDerivationOpSchema = addOp("derivation", TextRegionSchema, Deriv
 // Board blocks may span the Stage's main column.
 const WideSchema = z.literal(true).optional();
 export const AddTableOpSchema = addOp("table", z.literal("board"), TablePropsSchema).extend({ wide: WideSchema });
+export const AddChartOpSchema = addOp("chart", z.literal("board"), ChartPropsSchema).extend({ wide: WideSchema });
 
 // Figure kinds (ops/figure.ts): placed in math coordinates of an axes.
 export const AddAxesOpSchema = addOp("axes", FigureRegionSchema, AxesPropsSchema);
@@ -117,6 +119,7 @@ export const AddOpSchema = z.discriminatedUnion("kind", [
   AddTexOpSchema,
   AddDerivationOpSchema,
   AddTableOpSchema,
+  AddChartOpSchema,
   AddAxesOpSchema,
   AddPlotOpSchema,
   AddDotOpSchema,
@@ -151,11 +154,13 @@ export const AnimationSchema = z.enum(ANIMATIONS);
 export type Animation = z.infer<typeof AnimationSchema>;
 
 /** Each part names a piece of the target element. */
-export const PartSchema = z.union([TableRowPartSchema, TableCellPartSchema]);
+export const PartSchema = z.union([TableRowPartSchema, TableCellPartSchema, ChartPartSchema]);
 export type Part = z.infer<typeof PartSchema>;
 
 export function samePart(first: Part | undefined, second: Part | undefined): boolean {
-  return first && second ? sameTablePart(first, second) : first === second;
+  if (!first || !second) return first === second;
+  if ("category" in first) return "category" in second && sameChartPart(first, second);
+  return "row" in second && sameTablePart(first, second);
 }
 
 export const AnimateOpSchema = z
@@ -176,7 +181,7 @@ export const AnimateOpSchema = z
 export type AnimateOp = z.infer<typeof AnimateOpSchema>;
 
 /** Each change carries exactly one kind-specific property. */
-export const ChangeSchema = z.union([AddRowChangeSchema, SetCellChangeSchema]);
+export const ChangeSchema = z.union([AddRowChangeSchema, SetCellChangeSchema, SetDataChangeSchema]);
 export type Change = z.infer<typeof ChangeSchema>;
 
 export const UpdateOpSchema = z.object({

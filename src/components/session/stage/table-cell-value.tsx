@@ -8,7 +8,7 @@ import { RichText } from "./rich-text";
 const fadeSeconds = 0.25;
 const countSeconds = 0.65;
 
-function Count({ format }: { format: (progress: number) => string }) {
+export function CountingNumber({ format, svg = false }: { format: (progress: number) => string; svg?: boolean }) {
   const text = useMotionValue(format(0));
   useEffect(() => {
     const controls = animate(0, 1, {
@@ -18,7 +18,8 @@ function Count({ format }: { format: (progress: number) => string }) {
     });
     return () => controls.stop();
   }, [format, text]);
-  return <motion.span dir="ltr" className="[unicode-bidi:isolate]">{text}</motion.span>;
+  return svg ? <motion.tspan>{text}</motion.tspan>
+    : <motion.span dir="ltr" className="[unicode-bidi:isolate]">{text}</motion.span>;
 }
 
 function CrossFade({ from, value }: { from: string; value: string }) {
@@ -40,7 +41,7 @@ function CrossFade({ from, value }: { from: string; value: string }) {
 
 function CellTransition({ from, value }: { from: string; value: string }) {
   const [format] = useState(() => tableCount(from, value));
-  return format ? <Count format={format} /> : <CrossFade from={from} value={value} />;
+  return format ? <CountingNumber format={format} /> : <CrossFade from={from} value={value} />;
 }
 
 export function TableCellValue({ value, reduced, previous }: {

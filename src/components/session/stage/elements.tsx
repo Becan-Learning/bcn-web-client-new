@@ -7,6 +7,7 @@ import { exitPlan, holdsEmphasis, pulseKey, textEntrance } from "@/lib/stage/ani
 import { splitStep } from "@/lib/stage/derivation";
 import { proseScale } from "@/lib/stage/fit";
 import type { StageElement } from "@/lib/stage/stage";
+import { StageChart } from "./chart";
 import { Fit } from "./fit";
 import { usePulse, useStageMotion, useStageScene } from "./motion-context";
 import { Tex } from "./math";
@@ -42,7 +43,8 @@ function StageLi({
   const ref = useRef<HTMLLIElement>(null);
   const restored = scene.restored.has(element.id);
   const writesInRows = element.kind === "table" && element.enter === "write";
-  const plan = restored || writesInRows ? null : textEntrance(element.enter, motionSettings);
+  const drawsChart = element.kind === "chart" && element.enter === "create";
+  const plan = restored || writesInRows || drawsChart ? null : textEntrance(element.enter, motionSettings);
   usePulse(ref, pulseKey(scene.cue, element.id, reduced));
   const emphasised = scene.highlighted.has(element.id) || holdsEmphasis(scene.cue, element.id, reduced);
   const cssEntrance = element.enter === undefined && !restored ? "animate-board-in" : "";
@@ -182,5 +184,7 @@ export function StageItem({ element }: { element: StageElement }) {
       return <DerivationBlock element={element} />;
     case "table":
       return <StageLi element={element} className={item}><StageTable element={element} /></StageLi>;
+    case "chart":
+      return <StageLi element={element} className={item}><StageChart element={element} /></StageLi>;
   }
 }

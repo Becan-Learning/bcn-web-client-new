@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/ops/figure.ts
-   Commit: fdc8a9b89d331bf65d61738eb2fe33c0ca0bf4c8 (base of the contract v5 working tree)
+   Commit: a708bd9a952edb82d0b7cd17ebeb93cd2f87aa0c (base of the issue #21 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */

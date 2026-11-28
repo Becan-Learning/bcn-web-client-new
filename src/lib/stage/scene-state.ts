@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/scene-state.ts
-   Commit: fdc8a9b89d331bf65d61738eb2fe33c0ca0bf4c8 (base of the contract v5 working tree)
+   Commit: a708bd9a952edb82d0b7cd17ebeb93cd2f87aa0c (base of the issue #21 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
@@ -14,6 +14,7 @@
  * `ops/*.ts` and zod's types, and use only what exists in both zod 3.25 and zod 4.
  */
 import { samePart, type AddOp, type Animation, type Op, type Part } from "./op";
+import { checkChartChange, checkChartPart, updateChart, type ChartState } from "./ops/chart";
 import type { Point } from "./ops/figure";
 import { checkTableChange, checkTablePart, updateTable, type TableState } from "./ops/table";
 
@@ -21,9 +22,10 @@ import { checkTableChange, checkTablePart, updateTable, type TableState } from "
 export const MAX_ASIDE = 8;
 
 export type TableElement = Extract<AddOp, { kind: "table" }> & TableState;
+export type ChartElement = Extract<AddOp, { kind: "chart" }> & ChartState;
 
 /** An element on the Scene: the `add` Op that made it, with current `props`. */
-export type SceneElement = Exclude<AddOp, { kind: "table" }> | TableElement;
+export type SceneElement = Exclude<AddOp, { kind: "table" | "chart" }> | TableElement | ChartElement;
 
 /** What belongs to one Scene. */
 export interface Scene {
@@ -157,11 +159,15 @@ export function checkOp(state: SceneState, op: Op): string | null {
       const target = findElement(state, op.target);
       if (!target) return `unknown element "${op.target}" (it must be on the current Scene)`;
       if (op.part === undefined) return null;
+      if ("category" in op.part)
+        return target.kind === "chart" ? checkChartPart(target.props, op.part) : `a ${target.kind} has no chart parts`;
       return target.kind === "table" ? checkTablePart(target.props, op.part) : `a ${target.kind} has no table parts`;
     }
     case "update": {
       const target = findElement(state, op.target);
       if (!target) return `unknown element "${op.target}" (it must be on the current Scene)`;
+      if ("setData" in op.change)
+        return target.kind === "chart" ? checkChartChange(target.props, op.change) : `a ${target.kind} cannot take a chart change`;
       return target.kind === "table" ? checkTableChange(target.props, op.change) : `a ${target.kind} cannot take a table change`;
     }
     case "remove": {
@@ -216,13 +222,28 @@ export function applyOp(state: SceneState, op: Op): SceneState {
       const others = state.highlighted.filter((id) => id !== op.target);
       return { ...state, highlighted: op.off ? others : [...others, op.target], cue };
     }
-    case "update":
+    case "update": {
+      const { change } = op;
+      if ("setData" in change) {
+        const seriesCount = change.setData.series.length;
+        const removedPart = (part: Part | undefined) =>
+          part && "category" in part && part.series !== undefined && part.series >= seriesCount;
+        return {
+          ...state,
+          elements: state.elements.map((element) =>
+            element.id === op.target && element.kind === "chart" ? updateChart(element, change) : element,
+          ),
+          highlightedParts: state.highlightedParts.filter(({ target, part }) => target !== op.target || !removedPart(part)),
+          cue: state.cue?.target === op.target && removedPart(state.cue.part) ? null : state.cue,
+        };
+      }
       return {
         ...state,
         elements: state.elements.map((element) =>
-          element.id === op.target && element.kind === "table" ? updateTable(element, op.change) : element,
+          element.id === op.target && element.kind === "table" ? updateTable(element, change) : element,
         ),
       };
+    }
     case "remove":
       return {
         ...state,
