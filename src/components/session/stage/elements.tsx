@@ -81,10 +81,10 @@ function NoteCard({ element }: { element: Of<"note"> }) {
     <StageLi
       element={element}
       attrs={{ "data-tone": tone }}
-      className={`${item} rounded-md border border-line bg-panel px-4 py-3 text-lg leading-base text-ink ${toneClass}`}
+      className={`${item} rounded-md border border-line bg-panel px-4 py-3 text-lg leading-base text-ink min-[80rem]:text-[length:calc(var(--text-lg)*1.5)] ${toneClass}`}
     >
-      {tone ? <p className="text-sm font-semibold text-ink-2">{t(tone)}</p> : null}
-      <p className="[overflow-wrap:anywhere]" style={proseStyle(text)}>
+      {tone ? <p className="text-sm font-semibold text-ink-2 min-[80rem]:text-base min-[80rem]:leading-base">{t(tone)}</p> : null}
+      <p className="[overflow-wrap:anywhere] min-[80rem]:max-w-measure" style={proseStyle(text)}>
         <RichText text={text} />
       </p>
     </StageLi>
@@ -95,9 +95,15 @@ function TextBlock({ element }: { element: Of<"text"> }) {
   const { text, size } = element.props;
   const title = size === "title";
   return (
-    <StageLi element={element} attrs={{ "data-size": size }} className={`${item} leading-base text-ink`}>
+    <StageLi
+      element={element}
+      attrs={{ "data-size": size }}
+      className={`${item} leading-base text-ink ${
+        title ? "min-[80rem]:text-[length:calc(var(--text-xl)*1.5)]" : "min-[80rem]:text-2xl"
+      }`}
+    >
       <p
-        className={`[overflow-wrap:anywhere] ${title ? "text-xl font-bold" : "text-lg"}`}
+        className={`[overflow-wrap:anywhere] min-[80rem]:max-w-measure min-[80rem]:leading-base ${title ? "text-xl font-bold" : "text-lg"}`}
         style={proseStyle(text)}
       >
         <RichText text={text} />
@@ -109,7 +115,7 @@ function TextBlock({ element }: { element: Of<"text"> }) {
 function TexBlock({ element }: { element: Of<"tex"> }) {
   return (
     <StageLi element={element} className={`${item} text-ink`}>
-      <Fit className="py-1 text-center text-xl md:text-2xl">
+      <Fit className="py-1 text-center text-xl md:text-2xl min-[80rem]:text-[length:calc(var(--text-2xl)*1.5)]">
         <Tex tex={element.props.tex} />
       </Fit>
     </StageLi>
@@ -120,7 +126,7 @@ function DerivationBlock({ element }: { element: Of<"derivation"> }) {
   const { steps } = element.props;
   return (
     <StageLi element={element} className={`${item} text-ink`}>
-      <Fit className="py-1 text-lg md:text-xl">
+      <Fit className="py-1 text-lg md:text-xl min-[80rem]:text-[length:calc(var(--text-xl)*1.5)]">
         {/* The grid is a math block, so its columns run left-to-right whatever the page direction.
             Each comment keeps the direction of its own text. */}
         <ol
@@ -147,8 +153,10 @@ function DerivationBlock({ element }: { element: Of<"derivation"> }) {
                   </span>
                 )}
                 {step.comment ? (
-                  <p dir="auto" className="col-span-4 w-0 min-w-full text-center text-sm leading-base text-ink-2 [overflow-wrap:anywhere]">
-                    <RichText text={step.comment} />
+                  <p dir="auto" className="col-span-4 w-0 min-w-full text-center text-sm leading-base text-ink-2 [overflow-wrap:anywhere] min-[80rem]:text-[length:calc(var(--text-sm)*1.5)]">
+                    <span className="min-[80rem]:mx-auto min-[80rem]:block min-[80rem]:max-w-measure">
+                      <RichText text={step.comment} />
+                    </span>
                   </p>
                 ) : null}
               </li>

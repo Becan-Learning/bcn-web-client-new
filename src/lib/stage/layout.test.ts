@@ -6,7 +6,7 @@ import { STAGE_LAYOUT } from "./layout";
    breakpoints from globals.css (md is Tailwind's 48rem default, xl is the project's 70rem). */
 const css = readFileSync(new URL("../../styles/globals.css", import.meta.url), "utf8");
 const xl = /--breakpoint-xl:\s*([\d.]+)rem/.exec(css)?.[1];
-const BREAKPOINTS_REM: Record<string, number> = { md: 48, xl: Number(xl) };
+const BREAKPOINTS_REM: Record<string, number> = { md: 48, xl: Number(xl), "min-[80rem]": 80 };
 
 function applied(classes: string, widthPx: number, pattern: RegExp): string | undefined {
   let winner: { min: number; cls: string } | undefined;
@@ -53,6 +53,15 @@ describe("Stage region layout", () => {
   it("stays stacked just below 768 and below 1120 keeps board above notes", () => {
     expect(direction(STAGE_LAYOUT.root, 767)).toBe("flex-col");
     expect(direction(STAGE_LAYOUT.text, 1119)).toBe("flex-col");
+  });
+
+  it("releases board and notes from the text column at 80rem and gives a lone main slot twice the notes share", () => {
+    const display = /^(flex|contents)$/;
+    expect(applied(STAGE_LAYOUT.text, 1279, display)).toBe("flex");
+    expect(applied(STAGE_LAYOUT.text, 1280, display)).toBe("contents");
+    expect(grow(STAGE_LAYOUT.mainTogether, 1280)).toBe("flex-1");
+    expect(grow(STAGE_LAYOUT.mainAlone, 1280)).toBe("flex-[2]");
+    expect(grow(STAGE_LAYOUT.notes, 1280)).toBe("flex-1");
   });
 
   it("uses logical direction only and never writes a physical side or a direction", () => {
