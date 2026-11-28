@@ -35,11 +35,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function stage(state: StageState, reduced = true) {
+function stage(state: StageState, reduced = true, { fitHeight = false } = {}) {
   return (
     <NextIntlClientProvider locale="ar" messages={ar} timeZone="UTC">
       <StageMotionProvider reduced={reduced} rtl>
-        <Stage state={state} />
+        <Stage state={state} fitHeight={fitHeight} />
       </StageMotionProvider>
     </NextIntlClientProvider>
   );
@@ -65,6 +65,25 @@ it("gives a wide table its own full-width row above the board and figure", () =>
   expect(wide!.nextElementSibling!.querySelector('[data-slot="board"]')).not.toBeNull();
   expect(wide!.nextElementSibling!.querySelector('[data-slot="figure"]')).not.toBeNull();
   expect(container.querySelector('[data-slot="board"] table')).toBeNull();
+});
+
+it("fits the wide table above the figure and board inside the main column at 80rem, with notes beside it", () => {
+  const notes = { ...board, id: "note", kind: "note", region: "notes" };
+  const { getByRole } = render(stage(foldOps([axes, board, { ...table, wide: true }, notes]), true, { fitHeight: true }));
+  const wide = getByRole("table").closest('[data-slot="wide-board"]')!;
+  const main = wide.closest('[data-slot="main"]')!;
+  const row = wide.nextElementSibling!;
+
+  expect(main.parentElement?.classList.contains("min-[80rem]:flex")).toBe(true);
+  expect(main.classList.contains("min-[80rem]:flex-[2]")).toBe(true);
+  expect(main.classList.contains("min-[80rem]:overflow-auto")).toBe(true);
+  expect(wide.parentElement?.classList.contains("min-[80rem]:[transform:scale(var(--stage-region-scale,1))]")).toBe(true);
+  expect(wide.classList.contains("w-full")).toBe(true);
+  expect(row.classList.contains("min-[80rem]:flex")).toBe(true);
+  expect([...row.children].map((slot) => slot.getAttribute("data-slot"))).toEqual(["figure", "board"]);
+  expect(main.nextElementSibling?.getAttribute("data-slot")).toBe("notes");
+  expect(main.nextElementSibling?.classList.contains("xl:flex-1")).toBe(true);
+  expect(main.nextElementSibling?.querySelector('[data-element-id="note"]')).not.toBeNull();
 });
 
 const addRow = {

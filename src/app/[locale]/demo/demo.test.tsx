@@ -168,8 +168,10 @@ describe("DemoView", () => {
     expect(live).toContain("data-question-form");
     expect(live).toContain(`>${en.Demo.send}<`);
     expect(live.match(/bg-pressable/g)).toHaveLength(1);
+    expect(live.indexOf("data-stage")).toBeLessThan(live.indexOf("data-question-bar"));
     for (const phase of ["idle", "connecting", "error", "ended"] as const) {
       expect(view({ phase })).not.toContain("data-question-form");
+      expect(view({ phase })).not.toContain("data-question-bar");
     }
   });
 
@@ -224,6 +226,7 @@ describe("DemoView: Ask by voice", () => {
   const live = (voice: DemoVoice | undefined, locale: "ar" | "en" = "en") =>
     view({ phase: "live", tutor: tutorAt(), voice }, locale);
   const askButton = (html: string) => /<button[^>]*data-ask[^>]*>/.exec(html)?.[0] ?? "";
+  const questionBar = (html: string) => /<footer[^>]*data-question-bar[^>]*>([\s\S]*?)<\/footer>/.exec(html)?.[1] ?? "";
 
   it.each(["ar", "en"] as const)("offers an Ask button beside the typed question, in %s", (locale) => {
     const html = live(voiceAt(), locale);
@@ -239,10 +242,14 @@ describe("DemoView: Ask by voice", () => {
 
   it("keeps the typed Send as the one amber button and styles Ask as an outlined button", () => {
     const html = live(voiceAt());
+    const bar = questionBar(html);
+    expect(bar).toContain("data-question-form");
+    expect(bar).toContain("data-voice-note");
+    expect(bar.match(/bg-pressable/g)).toHaveLength(1);
     expect(html.match(/bg-pressable/g)).toHaveLength(1);
-    expect(askButton(html)).toContain("border border-line");
-    expect(askButton(html)).not.toContain("bg-pressable");
-    expect(askButton(html)).toContain("min-h-11"); // a 44px touch target
+    expect(askButton(bar)).toContain("border border-line");
+    expect(askButton(bar)).not.toContain("bg-pressable");
+    expect(askButton(bar)).toContain("min-h-11"); // a 44px touch target
   });
 
   it("disables Ask when it cannot be used and says why when the microphone is unavailable", () => {
@@ -253,12 +260,16 @@ describe("DemoView: Ask by voice", () => {
 
   it("shows the recorder while the microphone is open, whose Send replaces the typed one as the amber button", () => {
     const html = live(voiceAt({ startedAt: Date.now(), canAsk: false }));
-    expect(html).toContain("data-recorder");
-    expect(html).toContain(en.Demo.listening);
-    expect(html).toContain(`aria-label="${en.Session.studentQuestionCancel}"`);
-    expect(html).toContain(`>${en.Session.send}<`);
+    const bar = questionBar(html);
+    expect(bar).toContain("data-recorder");
+    expect(bar).toContain("data-voice-note");
+    expect(bar).toContain(en.Demo.listening);
+    expect(bar).toContain(`aria-label="${en.Session.studentQuestionCancel}"`);
+    expect(bar).toContain(`>${en.Session.send}<`);
     // The typed form stays mounted (a half-typed question is kept) but hidden, so its amber Send is off screen.
-    expect(html).toMatch(/<div hidden=""[^>]*><form data-question-form/);
+    expect(bar).toMatch(/<div hidden=""[^>]*><form data-question-form/);
+    const visibleBar = bar.replace(/<div hidden=""[^>]*><form[\s\S]*?<\/form><\/div>/, "");
+    expect(visibleBar.match(/\bbg-pressable(?=\s|")/g)).toHaveLength(1);
     expect(live(voiceAt())).not.toMatch(/<div hidden=""/);
     expect(live(voiceAt())).not.toContain("data-recorder");
   });

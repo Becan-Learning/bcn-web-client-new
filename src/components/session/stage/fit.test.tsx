@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MIN_FIT } from "@/lib/stage/fit";
-import { Fit } from "./fit";
+import { Fit, FitRegion } from "./fit";
 
 /* jsdom has no layout, so the widths the component reads are stubbed per test. */
 
@@ -62,5 +62,44 @@ describe("Fit", () => {
     const el = mount();
     expect(el.style.getPropertyValue("--fit")).toBe(String(MIN_FIT));
     expect(el.getAttribute("data-wrap")).toBe("true");
+  });
+});
+
+describe("FitRegion", () => {
+  it("reveals the latest figure mark when it appears in an offscreen panel without changing the region height", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("CSS", { escape: (id: string) => id });
+    const slotHeight = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
+    const contentHeight = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600);
+    const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const scrollTop = this.closest("[data-slot]")?.scrollTop ?? 0;
+      if (this.hasAttribute("data-slot")) return new DOMRect(0, 0, 400, 200);
+      return new DOMRect(0, (this.getAttribute("data-element-id") === "far" ? 260 : 40) - scrollTop, 20, 40);
+    });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const render = (latestItemId: string) => act(() => {
+      root.render(
+        <FitRegion slot="figure" className="" latestItemId={latestItemId}>
+          {latestItemId === "near" ? <div data-element-id="near" /> : null}
+          <div data-element-id="far" />
+        </FitRegion>,
+      );
+    });
+
+    try {
+      render("far");
+      const region = host.querySelector<HTMLElement>('[data-slot="figure"]')!;
+      expect(region.scrollTop).toBe(100);
+      render("near");
+      expect(region.scrollTop).toBe(40);
+    } finally {
+      act(() => root.unmount());
+      slotHeight.mockRestore();
+      contentHeight.mockRestore();
+      bounds.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });

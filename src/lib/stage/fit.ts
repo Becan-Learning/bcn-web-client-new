@@ -17,6 +17,12 @@ export function planFit(natural: number, available: number, min: number = MIN_FI
   return { scale: min, wrap: true };
 }
 
+/** Fit a region vertically, leaving excess content scrollable once it reaches the scale floor. */
+export function planRegionFit(naturalHeight: number, availableHeight: number) {
+  const { scale, wrap } = planFit(naturalHeight, availableHeight, 0.6);
+  return { scale, scroll: wrap };
+}
+
 /** Prose wraps by itself; a very long run is also set a little smaller, down to the minimum. */
 export function proseScale(length: number, comfortable = 160, longest = 480): number {
   if (length <= comfortable) return 1;

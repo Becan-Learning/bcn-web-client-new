@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_FIT, planFit, proseScale } from "./fit";
+import { MIN_FIT, planFit, planRegionFit, proseScale } from "./fit";
 
 describe("auto-fit plan", () => {
   it("leaves content that fits alone", () => {
@@ -27,5 +27,19 @@ describe("auto-fit plan", () => {
     expect(proseScale(320)).toBeLessThan(1);
     expect(proseScale(320)).toBeGreaterThan(MIN_FIT);
     expect(proseScale(600)).toBe(MIN_FIT);
+  });
+});
+
+describe("Stage region height fit", () => {
+  it("keeps tall content at 60% and scrolls when it still exceeds the slot", () => {
+    expect(planRegionFit(1500, 800)).toEqual({ scale: 0.6, scroll: true });
+  });
+
+  it.each([
+    [600, 800, 1],
+    [1000, 800, 0.8],
+    [1000, 600, 0.6],
+  ])("fits %spx into %spx without scrolling", (natural, available, scale) => {
+    expect(planRegionFit(natural, available)).toEqual({ scale, scroll: false });
   });
 });
