@@ -1,0 +1,5 @@
+{"op":"add","id":"methods","kind":"chart","region":"board","layer":"scene","props":{"type":"bar","categories":["الوارد أولا","الوارد أخيرا","المتوسط المرجح"],"series":[{"name":"تكلفة المنصرف","values":[77500,85000,80500]},{"name":"المخزون الختامي","values":[37500,30000,34500]}],"yLabel":"ريال","refs":[{"value":40000,"label":"حد الرصيد"}]},"meaning":"تكلفة المنصرف والمخزون الختامي بالطرق الثلاث","anchor":{"speech":"sp_1","char":0},"wide":true,"enter":"create"}
+{"op":"animate","id":"animate-1","target":"methods","animation":"highlight","part":{"category":1},"anchor":{"speech":"sp_1","char":34}}
+{"op":"animate","id":"animate-2","target":"methods","animation":"highlight","part":{"category":1},"off":true,"anchor":{"speech":"sp_1","char":89}}
+{"op":"update","id":"update-1","target":"methods","change":{"setData":{"series":[{"name":"تكلفة المنصرف","values":[90000,95000,92000]}]}},"anchor":{"speech":"sp_1","char":142}}
+{"op":"animate","id":"animate-3","target":"methods","animation":"indicate","part":{"category":1,"series":0},"anchor":{"speech":"sp_1","char":142}}

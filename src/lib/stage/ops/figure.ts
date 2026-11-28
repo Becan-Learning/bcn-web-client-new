@@ -1,7 +1,7 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/ops/figure.ts
-   Commit: 9d987e8910b58366feacdd1e61b87fa21edc206b
-   CONTRACT_VERSION: 4 (docs/contract.md in the agent repo)
+   Commit: 9b2aad01013317c6d41906c720ea2974c18fd4ef (base of the issue #23 working tree)
+   CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
 /**
@@ -18,6 +18,7 @@
  * only the zod API that exists in both zod 3.25 and zod 4.
  */
 import { z } from "zod";
+import { richTextProblem } from "./text";
 
 /** The one region the figure kinds use. */
 export const FigureRegionSchema = z.literal("figure");
@@ -57,6 +58,11 @@ export const AxesPropsSchema = z
     xLabel: FigureTextSchema.optional(),
     yLabel: FigureTextSchema.optional(),
     grid: z.boolean().optional(),
+    /**
+     * Draws no axis lines, ticks, labels or grid: the axes only give the elements on them a
+     * coordinate space. Used for diagrams made of shapes.
+     */
+    hidden: z.boolean().optional(),
   })
   .strict();
 
@@ -100,7 +106,23 @@ export const LinePropsSchema = z
   })
   .strict();
 
-const shapeBase = { axes: axesRef, color: ColorRoleSchema.optional(), dashed: z.boolean().optional(), filled: z.boolean().optional() };
+/** Rich text drawn centred inside a shape (the same `$...$` rules as `text`). */
+export const MAX_SHAPE_LABEL_LENGTH = 40;
+const ShapeLabelSchema = z
+  .string()
+  .min(1)
+  .max(MAX_SHAPE_LABEL_LENGTH)
+  .refine((value) => richTextProblem(value) === null, {
+    message: "unclosed or empty $...$ (write \\$ for a literal dollar sign)",
+  });
+
+const shapeBase = {
+  axes: axesRef,
+  color: ColorRoleSchema.optional(),
+  dashed: z.boolean().optional(),
+  filled: z.boolean().optional(),
+  label: ShapeLabelSchema.optional(),
+};
 
 export const ShapePropsSchema = z.discriminatedUnion("shape", [
   z.object({ ...shapeBase, shape: z.literal("rect"), from: PointSchema, to: PointSchema }).strict(),

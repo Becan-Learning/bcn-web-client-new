@@ -1,7 +1,7 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/scene-state.ts
-   Commit: 9d987e8910b58366feacdd1e61b87fa21edc206b
-   CONTRACT_VERSION: 4 (docs/contract.md in the agent repo)
+   Commit: 9b2aad01013317c6d41906c720ea2974c18fd4ef (base of the issue #23 working tree)
+   CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
 /**
@@ -13,20 +13,38 @@
  * Vendored into the web client next to `op.ts`. Keep it free of imports other than `op.ts`,
  * `ops/*.ts` and zod's types, and use only what exists in both zod 3.25 and zod 4.
  */
-import type { AddOp, Animation, Op } from "./op";
+import { samePart, type AddOp, type Animation, type Op, type Part } from "./op";
+import { checkChartChange, checkChartPart, updateChart, type ChartState } from "./ops/chart";
+import { updateCounter, type CounterState } from "./ops/counter";
+import { checkDiagramChange, checkDiagramPart, updateDiagram } from "./ops/diagram";
 import type { Point } from "./ops/figure";
+import { checkTableChange, checkTablePart, updateTable, type TableState } from "./ops/table";
 
 /** The most Scenes that can be put aside at once. */
 export const MAX_ASIDE = 8;
 
-/** An element on the Scene: the `add` Op that made it, with `props` as they are now (after moves). */
-export type SceneElement = AddOp;
+export type TableElement = Extract<AddOp, { kind: "table" }> & TableState;
+export type ChartElement = Extract<AddOp, { kind: "chart" }> & ChartState;
+export type CounterElement = Extract<AddOp, { kind: "counter" }> & CounterState;
+
+/** An element on the Scene: the `add` Op that made it, with current `props`. */
+export type SceneElement =
+  | Exclude<AddOp, { kind: "table" | "chart" | "counter" }>
+  | TableElement
+  | ChartElement
+  | CounterElement;
 
 /** What belongs to one Scene. */
 export interface Scene {
   readonly elements: readonly SceneElement[];
   /** Ids of the elements marked with `highlight`. */
   readonly highlighted: readonly string[];
+  readonly highlightedParts: readonly PartHighlight[];
+}
+
+export interface PartHighlight {
+  readonly target: string;
+  readonly part: Part;
 }
 
 /** What the Stage plays on the element a cue names. `fadeOut` and `transform` are the removal of the target. */
@@ -41,6 +59,7 @@ export interface Cue {
   readonly op: string;
   readonly target: string;
   readonly animation: CueAnimation;
+  readonly part?: Part;
 }
 
 /** The current Scene (`elements`, `highlighted`) and the Scenes put aside, most recent last. */
@@ -49,9 +68,9 @@ export interface SceneState extends Scene {
   readonly cue: Cue | null;
 }
 
-export const EMPTY_SCENE_STATE: SceneState = { elements: [], highlighted: [], aside: [], cue: null };
+export const EMPTY_SCENE_STATE: SceneState = { elements: [], highlighted: [], highlightedParts: [], aside: [], cue: null };
 
-/** Elements an `animate`, `remove`, `move` or `transform` can name: on the current Scene. */
+/** Elements an `animate`, `update`, `remove`, `move` or `transform` can name: on the current Scene. */
 export function findElement(state: Scene, id: string): SceneElement | undefined {
   return state.elements.find((element) => element.id === id);
 }
@@ -145,7 +164,23 @@ export function checkOp(state: SceneState, op: Op): string | null {
       return null;
     case "animate": {
       const target = findElement(state, op.target);
-      return target ? null : `unknown element "${op.target}" (it must be on the current Scene)`;
+      if (!target) return `unknown element "${op.target}" (it must be on the current Scene)`;
+      if (op.part === undefined) return null;
+      if ("node" in op.part || "edge" in op.part)
+        return target.kind === "diagram" ? checkDiagramPart(target.props, op.part) : `a ${target.kind} has no diagram parts`;
+      if ("category" in op.part)
+        return target.kind === "chart" ? checkChartPart(target.props, op.part) : `a ${target.kind} has no chart parts`;
+      return target.kind === "table" ? checkTablePart(target.props, op.part) : `a ${target.kind} has no table parts`;
+    }
+    case "update": {
+      const target = findElement(state, op.target);
+      if (!target) return `unknown element "${op.target}" (it must be on the current Scene)`;
+      if ("setData" in op.change)
+        return target.kind === "chart" ? checkChartChange(target.props, op.change) : `a ${target.kind} cannot take a chart change`;
+      if ("addNode" in op.change)
+        return target.kind === "diagram" ? checkDiagramChange(target.props, op.change) : `a ${target.kind} cannot take a diagram change`;
+      if ("setValue" in op.change) return target.kind === "counter" ? null : `a ${target.kind} cannot take a counter change`;
+      return target.kind === "table" ? checkTableChange(target.props, op.change) : `a ${target.kind} cannot take a table change`;
     }
     case "remove": {
       const target = findElement(state, op.target);
@@ -181,19 +216,66 @@ export function applyOp(state: SceneState, op: Op): SceneState {
       const elements = state.elements.filter((e) => e.layer !== op.layer || keep.has(e.id));
       if (elements.length === state.elements.length) return state;
       const left = new Set(elements.map((e) => e.id));
-      return { ...state, elements, highlighted: state.highlighted.filter((id) => left.has(id)) };
+      return {
+        ...state,
+        elements,
+        highlighted: state.highlighted.filter((id) => left.has(id)),
+        highlightedParts: state.highlightedParts.filter(({ target }) => left.has(target)),
+      };
     }
     case "animate": {
-      const cue: Cue = { op: op.id, target: op.target, animation: op.animation };
+      const { part } = op;
+      const cue: Cue = { op: op.id, target: op.target, animation: op.animation, ...(part ? { part } : {}) };
       if (op.animation !== "highlight") return { ...state, cue };
+      if (part) {
+        const others = state.highlightedParts.filter((mark) => mark.target !== op.target || !samePart(mark.part, part));
+        return { ...state, highlightedParts: op.off ? others : [...others, { target: op.target, part }], cue };
+      }
       const others = state.highlighted.filter((id) => id !== op.target);
       return { ...state, highlighted: op.off ? others : [...others, op.target], cue };
+    }
+    case "update": {
+      const { change } = op;
+      if ("setData" in change) {
+        const seriesCount = change.setData.series.length;
+        const removedPart = (part: Part | undefined) =>
+          part && "category" in part && part.series !== undefined && part.series >= seriesCount;
+        return {
+          ...state,
+          elements: state.elements.map((element) =>
+            element.id === op.target && element.kind === "chart" ? updateChart(element, change) : element,
+          ),
+          highlightedParts: state.highlightedParts.filter(({ target, part }) => target !== op.target || !removedPart(part)),
+          cue: state.cue?.target === op.target && removedPart(state.cue.part) ? null : state.cue,
+        };
+      }
+      if ("addNode" in change)
+        return {
+          ...state,
+          elements: state.elements.map((element) =>
+            element.id === op.target && element.kind === "diagram" ? updateDiagram(element, change) : element,
+          ),
+        };
+      if ("setValue" in change)
+        return {
+          ...state,
+          elements: state.elements.map((element) =>
+            element.id === op.target && element.kind === "counter" ? updateCounter(element, change) : element,
+          ),
+        };
+      return {
+        ...state,
+        elements: state.elements.map((element) =>
+          element.id === op.target && element.kind === "table" ? updateTable(element, change) : element,
+        ),
+      };
     }
     case "remove":
       return {
         ...state,
         elements: state.elements.filter((e) => e.id !== op.target),
         highlighted: state.highlighted.filter((id) => id !== op.target),
+        highlightedParts: state.highlightedParts.filter(({ target }) => target !== op.target),
         cue: { op: op.id, target: op.target, animation: "fadeOut" },
       };
     case "move":
@@ -206,6 +288,7 @@ export function applyOp(state: SceneState, op: Op): SceneState {
         ...state,
         elements: state.elements.map((e) => (e.id === op.target ? op.to : e)),
         highlighted: state.highlighted.filter((id) => id !== op.target),
+        highlightedParts: state.highlightedParts.filter(({ target }) => target !== op.target),
         cue: { op: op.id, target: op.target, animation: "transform" },
       };
     case "scene":
@@ -213,12 +296,16 @@ export function applyOp(state: SceneState, op: Op): SceneState {
         return {
           elements: [],
           highlighted: [],
-          aside: [...state.aside, { elements: state.elements, highlighted: state.highlighted }],
+          highlightedParts: [],
+          aside: [...state.aside, {
+            elements: state.elements,
+            highlighted: state.highlighted,
+            highlightedParts: state.highlightedParts,
+          }],
           cue: null,
         };
       return {
-        elements: state.aside[state.aside.length - 1]!.elements,
-        highlighted: state.aside[state.aside.length - 1]!.highlighted,
+        ...state.aside[state.aside.length - 1]!,
         aside: state.aside.slice(0, -1),
         cue: null,
       };

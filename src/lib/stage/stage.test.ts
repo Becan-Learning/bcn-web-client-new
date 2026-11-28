@@ -42,8 +42,8 @@ describe("vendored contract", () => {
     expect(source).toContain(`CONTRACT_VERSION: ${CONTRACT_VERSION}`);
   });
 
-  it("is contract version 3", () => {
-    expect(CONTRACT_VERSION).toBe(4);
+  it("is contract version 5", () => {
+    expect(CONTRACT_VERSION).toBe(5);
   });
 
   it("every line of every shared fixture is a valid Op", () => {

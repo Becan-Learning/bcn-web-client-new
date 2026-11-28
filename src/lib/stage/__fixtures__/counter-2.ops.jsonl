@@ -1,0 +1,4 @@
+{"op":"add","id":"stock","kind":"counter","region":"notes","layer":"scene","props":{"label":"قيمة المخزون","value":40000,"unit":"ريال"},"meaning":"قيمة المخزون بعد كل حركة","anchor":{"speech":"sp_1","char":0}}
+{"op":"update","id":"update-1","target":"stock","change":{"setValue":115000},"anchor":{"speech":"sp_1","char":27}}
+{"op":"update","id":"update-2","target":"stock","change":{"setValue":37500},"anchor":{"speech":"sp_1","char":86}}
+{"op":"animate","id":"animate-1","target":"stock","animation":"indicate","anchor":{"speech":"sp_1","char":157}}

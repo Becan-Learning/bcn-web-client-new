@@ -47,6 +47,13 @@
   --bcn-live: var(--bcn-success);
   --bcn-error: #8e2c40; /* خطأ فقط — ممنوع للوقت أو الإلحاح */
 
+  /* ---------- سلاسل الرسوم البيانية ---------- */
+  --chart-1: #006879;
+  --chart-2: #6548aa;
+  --chart-3: #4f5260;
+  --chart-4: #2053ae;
+  --chart-5: #536815;
+
   /* ---------- تدرّجات الأسطح ----------
      خلفيات بطاقات فقط. ثلاثة، ولا رابع أخضر. */
   --bcn-tint-aubergine: #eadfeb; /* نص --bcn-ink = 11.90:1 */
@@ -190,6 +197,12 @@
   --bcn-success: #6fc7ae; /* 8.05:1 */
   --bcn-live: var(--bcn-success);
   --bcn-error: #e58b9b; /* 6.54:1 */
+
+  --chart-1: #71d9eb;
+  --chart-2: #b6a1fb;
+  --chart-3: #ecedf4;
+  --chart-4: #75a5f6;
+  --chart-5: #c2d37e;
 
   --bcn-warmth: #916140; /* 3.07:1 — لمسة فقط */
 }

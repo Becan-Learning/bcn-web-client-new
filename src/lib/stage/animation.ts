@@ -1,4 +1,4 @@
-import type { Entrance } from "./op";
+import { samePart, type Entrance, type Part } from "./op";
 import type { Cue } from "./scene-state";
 
 /* خطط الحركة: دوال نقيّة تقرّر ما تفعله كل حركة من حركات الـOps، ولا تعرف React ولا الـDOM.
@@ -11,10 +11,10 @@ export type MotionPlan = {
   /** `false`: render the end state at once. */
   initial: MotionValues | false;
   animate: MotionValues;
-  transition: { duration: number; ease?: "easeOut" | "easeInOut" };
+  transition: { duration: number; ease?: "easeOut" | "easeInOut"; delay?: number };
 };
 
-export const SECONDS = { enter: 0.45, draw: 0.8, exit: 0.3, pulse: 0.6, move: 0.7 } as const;
+export const SECONDS = { enter: 0.45, draw: 0.8, exit: 0.3, pulse: 0.6, move: 0.7, travel: 0.9 } as const;
 
 /** The end state that `reduced` motion jumps to. */
 const NOW: MotionPlan = { initial: false, animate: {}, transition: { duration: 0 } };
@@ -79,12 +79,25 @@ export function svgEntrance(
   return { group: { ...fade, transition: { duration: SECONDS.enter / 2, ease: "easeOut" } }, stroke: DRAW };
 }
 
+/**
+ * How the label inside a shape enters when the shape's stroke is drawn on: it fades in as the
+ * stroke finishes. Otherwise it comes with the shape (or, under reduced motion, is simply there).
+ */
+export function labelEntrance(stroke: MotionPlan | null): MotionPlan | null {
+  if (stroke === null) return null;
+  return {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    transition: { duration: SECONDS.enter, ease: "easeOut", delay: Math.max(0, stroke.transition.duration - SECONDS.enter) },
+  };
+}
+
 /** The pulse of `indicate`, as keyframes for Motion's `animate`. */
 export const PULSE = { scale: [1, 1.12, 1] } as const;
 
 /** The element the cue's animation is aimed at, and whether it asks for a pulse. Anything else: no pulse. */
-export function pulseKey(cue: Cue | null, id: string, reduced: boolean): string | null {
-  if (reduced || cue === null || cue.target !== id) return null;
+export function pulseKey(cue: Cue | null, id: string, reduced: boolean, part?: Part): string | null {
+  if (reduced || cue === null || cue.target !== id || !samePart(cue.part, part)) return null;
   return cue.animation === "indicate" || cue.animation === "highlight" ? cue.op : null;
 }
 
@@ -92,8 +105,8 @@ export function pulseKey(cue: Cue | null, id: string, reduced: boolean): string 
  * What the Stage shows for an element under reduced motion, where a pulse has no motion to play:
  * the element indicated last stays emphasised until the next cue.
  */
-export function holdsEmphasis(cue: Cue | null, id: string, reduced: boolean): boolean {
-  return reduced && cue !== null && cue.target === id && cue.animation === "indicate";
+export function holdsEmphasis(cue: Cue | null, id: string, reduced: boolean, part?: Part): boolean {
+  return reduced && cue !== null && cue.target === id && cue.animation === "indicate" && samePart(cue.part, part);
 }
 
 /** Who a removal fades out: the element the latest cue removed. Everything else leaves at once. */
@@ -105,4 +118,11 @@ export function leavingId(cue: Cue | null): string | null {
 export function exitPlan(leaving: string | null, id: string, reduced: boolean): { opacity: number; transition: { duration: number } } {
   const fades = leaving === id && !reduced;
   return { opacity: fades ? 0 : 1, transition: { duration: fades ? SECONDS.exit : 0 } };
+}
+
+/** The edge (from, to) the latest cue runs a marker along on this element, or null when it is not a `travel` of this element. */
+export function travelEdge(cue: Cue | null, id: string): readonly [string, string] | null {
+  return cue !== null && cue.target === id && cue.animation === "travel" && cue.part !== undefined && "edge" in cue.part
+    ? cue.part.edge
+    : null;
 }

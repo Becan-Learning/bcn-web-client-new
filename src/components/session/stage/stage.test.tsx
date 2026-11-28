@@ -79,8 +79,14 @@ function note(id: string) {
 }
 
 describe("every shared fixture renders on the Stage", () => {
-  it("covers the tracer, the text demo and the prompt examples", () => {
-    expect(Object.keys(fixtures)).toEqual(expect.arrayContaining(["tracer.ops.jsonl", "text-demo.ops.jsonl", "text-1.ops.jsonl"]));
+  it("covers the tracer, text and ledger demos and the chart, table, diagram, counter and shape label prompt examples", () => {
+    expect(Object.keys(fixtures)).toEqual(expect.arrayContaining([
+      "tracer.ops.jsonl", "text-demo.ops.jsonl", "text-1.ops.jsonl",
+      "ledger-demo.ops.jsonl", "table-1.ops.jsonl", "table-2.ops.jsonl",
+      "chart-1.ops.jsonl", "chart-2.ops.jsonl",
+      "diagram-1.ops.jsonl", "diagram-2.ops.jsonl", "diagram-3.ops.jsonl", "diagram-4.ops.jsonl",
+      "counter-1.ops.jsonl", "counter-2.ops.jsonl", "figure-5.ops.jsonl", "figure-6.ops.jsonl",
+    ]));
   });
 
   for (const [name, ops] of Object.entries(fixtures)) {

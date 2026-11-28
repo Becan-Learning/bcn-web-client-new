@@ -46,10 +46,26 @@ function lucideNameOf(icon: string): IconName | null {
   return Object.hasOwn(BOARD_ICON_MAP, icon) ? (BOARD_ICON_MAP[icon] as IconName) : null;
 }
 
+/** رسم الأيقونة باسم بيكان: لوسيد من الخريطة المولَّدة، وحامل مكان محايد لاسم لا تعرفه. */
+export function IconGlyph({ icon, unknownLabel, size = 24 }: { icon: string; unknownLabel?: string; size?: number }) {
+  const lucide = lucideNameOf(icon);
+  return lucide ? (
+    <DynamicIcon
+      name={lucide}
+      size={size}
+      strokeWidth={1.75}
+      aria-hidden="true"
+      focusable="false"
+      fallback={() => <Placeholder />}
+    />
+  ) : (
+    <Placeholder label={unknownLabel} />
+  );
+}
+
 export function IconItem({ item, language }: BoardKindProps<"icon">) {
   const { icon, label } = item.payload;
   const attachedTo = useContext(IconAttachments).get(item.id);
-  const lucide = lucideNameOf(icon);
   const spans = item.marks.filter((mark) => mark.scope === "span");
 
   return (
@@ -64,18 +80,7 @@ export function IconItem({ item, language }: BoardKindProps<"icon">) {
         data-icon-pen={item.pen ?? undefined}
         className="flex size-11 shrink-0 items-center justify-center rounded-pill text-ink"
       >
-        {lucide ? (
-          <DynamicIcon
-            name={lucide}
-            size={24}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            focusable="false"
-            fallback={() => <Placeholder />}
-          />
-        ) : (
-          <Placeholder label={UNKNOWN_ICON_LABEL[language]} />
-        )}
+        <IconGlyph icon={icon} unknownLabel={UNKNOWN_ICON_LABEL[language]} />
       </span>
       <span dir="auto" className="min-w-0 leading-base text-ink [overflow-wrap:anywhere]">
         <RichTextCore wrap="none" text={label} markup pen={item.pen} spans={spans} />

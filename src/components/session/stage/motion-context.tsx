@@ -4,7 +4,7 @@ import { animate } from "motion/react";
 import { useLocale } from "next-intl";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { PULSE, SECONDS, type MotionContext } from "@/lib/stage/animation";
-import type { Cue } from "@/lib/stage/scene-state";
+import type { Cue, PartHighlight } from "@/lib/stage/scene-state";
 import { useReducedMotion } from "../use-reduced-motion";
 
 /* ما تحتاجه عناصر المسرح لتتحرّك، دون تمريره عبر كل مكوّن:
@@ -29,13 +29,14 @@ export function useStageMotion(): MotionContext {
 export type StageSceneInfo = {
   cue: Cue | null;
   highlighted: ReadonlySet<string>;
+  highlightedParts: readonly PartHighlight[];
   /** The element the latest cue removes: it fades out; every other element leaves at once. */
   leaving: string | null;
   /** Elements that came back with a restored Scene: they are shown as they were, with no entrance. */
   restored: ReadonlySet<string>;
 };
 
-export const NO_SCENE_INFO: StageSceneInfo = { cue: null, highlighted: new Set(), leaving: null, restored: new Set() };
+export const NO_SCENE_INFO: StageSceneInfo = { cue: null, highlighted: new Set(), highlightedParts: [], leaving: null, restored: new Set() };
 
 const SceneCtx = createContext<StageSceneInfo>(NO_SCENE_INFO);
 
@@ -53,7 +54,7 @@ export function usePulse(ref: RefObject<Element | null>, key: string | null): vo
     const node = ref.current;
     if (key === null || node === null) return;
     const controls = animate(node, PULSE, { duration: SECONDS.pulse, ease: "easeInOut" });
-    return () => controls.stop();
+    return () => controls.cancel();
   }, [key, ref]);
 }
 

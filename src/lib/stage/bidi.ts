@@ -3,7 +3,7 @@
 
 export type TextRun = { text: string; ltr: boolean };
 
-const LATIN_RUN = /[([{]*[A-Za-z0-9][A-Za-z0-9²³⁴+\-−×÷=<>.,:;^_/*()[\]{}'| ]*/g;
+const LATIN_RUN = /[([{]*[A-Za-z0-9][A-Za-z0-9²³⁴@+\-−×÷=<>.,:;^_/*()[\]{}'| ]*/g;
 
 export function splitLatinRuns(text: string): TextRun[] {
   const runs: TextRun[] = [];

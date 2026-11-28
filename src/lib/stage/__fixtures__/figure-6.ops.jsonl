@@ -1,0 +1,3 @@
+{"op":"add","id":"space","kind":"axes","region":"figure","layer":"scene","props":{"xRange":[0,4],"yRange":[0,4],"hidden":true},"meaning":"مساحة الرسم","anchor":{"speech":"sp_1","char":0}}
+{"op":"add","id":"pool","kind":"shape","region":"figure","layer":"scene","props":{"axes":"space","label":"الوارد","shape":"circle","center":[2,2],"radius":1.5},"meaning":"الدائرة الكبيرة: الوارد","anchor":{"speech":"sp_1","char":0}}
+{"op":"transform","id":"transform-1","target":"pool","to":{"op":"add","id":"pool-small","kind":"shape","region":"figure","layer":"scene","props":{"axes":"space","color":"accent","label":"الباقي","shape":"circle","center":[2,2],"radius":1},"meaning":"الدائرة الأصغر: الباقي بعد الصرف","anchor":{"speech":"sp_1","char":24}},"anchor":{"speech":"sp_1","char":24}}
