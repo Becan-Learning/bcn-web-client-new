@@ -1,0 +1,6 @@
+{"op":"add","id":"total","kind":"table","region":"board","layer":"scene","props":{"columns":[{"label":"التاريخ"},{"label":"الإجمالي"}],"rows":[]},"meaning":"تراكم الكميات الواردة","anchor":{"speech":"sp_1","char":0}}
+{"op":"update","id":"update-1","target":"total","change":{"addRow":["5/5","2,000.00"]},"anchor":{"speech":"sp_1","char":33}}
+{"op":"animate","id":"animate-1","target":"total","animation":"highlight","part":{"row":0},"anchor":{"speech":"sp_1","char":33}}
+{"op":"animate","id":"animate-2","target":"total","animation":"highlight","part":{"row":0},"off":true,"anchor":{"speech":"sp_1","char":77}}
+{"op":"update","id":"update-2","target":"total","change":{"setCell":{"row":0,"col":1,"value":"5,000.00"}},"anchor":{"speech":"sp_1","char":77}}
+{"op":"animate","id":"animate-3","target":"total","animation":"indicate","part":{"row":0,"col":1},"anchor":{"speech":"sp_1","char":107}}

@@ -1,0 +1,8 @@
+{"op":"add","id":"ledger","kind":"table","region":"board","layer":"scene","props":{"columns":[{"label":"التاريخ"},{"label":"الكمية","group":"الوارد"},{"label":"السعر","group":"الوارد"},{"label":"القيمة","group":"الوارد"},{"label":"الكمية","group":"المنصرف"},{"label":"السعر","group":"المنصرف"},{"label":"القيمة","group":"المنصرف"},{"label":"الكمية","group":"الرصيد"},{"label":"السعر","group":"الرصيد"},{"label":"القيمة","group":"الرصيد"}],"rows":[["1/5","","","","","","","2,000","20","40,000"]]},"meaning":"دفتر الأستاذ للمخزون بطريقة الوارد أولا يصرف أولا","anchor":{"speech":"sp_1","char":50},"wide":true,"enter":"write"}
+{"op":"update","id":"update-1","target":"ledger","change":{"addRow":["5/5","3,000","25","75,000","","","","2,000\n3,000","20\n25","40,000"]},"anchor":{"speech":"sp_1","char":114}}
+{"op":"animate","id":"animate-1","target":"ledger","animation":"indicate","part":{"row":1,"col":3},"anchor":{"speech":"sp_1","char":196}}
+{"op":"update","id":"update-2","target":"ledger","change":{"setCell":{"row":1,"col":9,"value":"115,000"}},"anchor":{"speech":"sp_1","char":250}}
+{"op":"update","id":"update-3","target":"ledger","change":{"addRow":["8/5","","","","2,000\n1,500","20\n25","77,500","1,500","25","37,500"]},"anchor":{"speech":"sp_1","char":298}}
+{"op":"animate","id":"animate-2","target":"ledger","animation":"highlight","part":{"row":2},"anchor":{"speech":"sp_1","char":298}}
+{"op":"animate","id":"animate-3","target":"ledger","animation":"highlight","part":{"row":2},"off":true,"anchor":{"speech":"sp_1","char":402}}
+{"op":"animate","id":"animate-4","target":"ledger","animation":"indicate","part":{"row":2,"col":9},"anchor":{"speech":"sp_1","char":402}}

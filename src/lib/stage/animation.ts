@@ -1,4 +1,4 @@
-import type { Entrance } from "./op";
+import { samePart, type Entrance, type Part } from "./op";
 import type { Cue } from "./scene-state";
 
 /* خطط الحركة: دوال نقيّة تقرّر ما تفعله كل حركة من حركات الـOps، ولا تعرف React ولا الـDOM.
@@ -83,8 +83,8 @@ export function svgEntrance(
 export const PULSE = { scale: [1, 1.12, 1] } as const;
 
 /** The element the cue's animation is aimed at, and whether it asks for a pulse. Anything else: no pulse. */
-export function pulseKey(cue: Cue | null, id: string, reduced: boolean): string | null {
-  if (reduced || cue === null || cue.target !== id) return null;
+export function pulseKey(cue: Cue | null, id: string, reduced: boolean, part?: Part): string | null {
+  if (reduced || cue === null || cue.target !== id || !samePart(cue.part, part)) return null;
   return cue.animation === "indicate" || cue.animation === "highlight" ? cue.op : null;
 }
 
@@ -92,8 +92,8 @@ export function pulseKey(cue: Cue | null, id: string, reduced: boolean): string 
  * What the Stage shows for an element under reduced motion, where a pulse has no motion to play:
  * the element indicated last stays emphasised until the next cue.
  */
-export function holdsEmphasis(cue: Cue | null, id: string, reduced: boolean): boolean {
-  return reduced && cue !== null && cue.target === id && cue.animation === "indicate";
+export function holdsEmphasis(cue: Cue | null, id: string, reduced: boolean, part?: Part): boolean {
+  return reduced && cue !== null && cue.target === id && cue.animation === "indicate" && samePart(cue.part, part);
 }
 
 /** Who a removal fades out: the element the latest cue removed. Everything else leaves at once. */

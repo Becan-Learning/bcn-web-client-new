@@ -24,13 +24,13 @@ function Region({
   leaving,
 }: {
   name: "board" | "notes";
-  label: string;
+  label?: string;
   elements: ReturnType<typeof elementsIn>;
   leaving: string | null;
 }) {
   return (
     <>
-      <h2 className="mb-3 text-sm font-semibold text-ink-2">{label}</h2>
+      {label ? <h2 className="mb-3 text-sm font-semibold text-ink-2">{label}</h2> : null}
       <ul data-region={name} className="flex flex-col gap-3">
         <AnimatePresence custom={leaving}>
           {elements.map((element) => (
@@ -47,9 +47,13 @@ function StageScene({ state, restored }: { state: StageState; restored: Readonly
   const figure = elementsIn(state, "figure");
   const board = elementsIn(state, "board");
   const notes = elementsIn(state, "notes");
+  const isWide = (element: (typeof board)[number]) => "wide" in element && element.wide;
+  const wideBoard = board.filter(isWide);
+  const flowingBoard = board.filter((element) => !isWide(element));
   const info: StageSceneInfo = {
     cue: state.cue,
     highlighted: new Set(state.highlighted),
+    highlightedParts: state.highlightedParts,
     leaving: leavingId(state.cue),
     restored,
   };
@@ -57,9 +61,12 @@ function StageScene({ state, restored }: { state: StageState; restored: Readonly
   return (
     <StageSceneProvider value={info}>
       <StageLayout
+        wideBoard={wideBoard.length > 0 ? (
+          <Region name="board" elements={wideBoard} leaving={info.leaving} />
+        ) : null}
         figure={figure.length > 0 ? <FigureRegion elements={figure} /> : null}
         board={
-          board.length > 0 ? <Region name="board" label={t("board")} elements={board} leaving={info.leaving} /> : null
+          flowingBoard.length > 0 ? <Region name="board" label={t("board")} elements={flowingBoard} leaving={info.leaving} /> : null
         }
         notes={
           notes.length > 0 ? <Region name="notes" label={t("notes")} elements={notes} leaving={info.leaving} /> : null

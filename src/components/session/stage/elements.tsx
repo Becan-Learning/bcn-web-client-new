@@ -10,6 +10,7 @@ import type { StageElement } from "@/lib/stage/stage";
 import { Fit } from "./fit";
 import { usePulse, useStageMotion, useStageScene } from "./motion-context";
 import { Tex } from "./math";
+import { StageTable } from "./table";
 import { RichText } from "./rich-text";
 
 /* عناصر مناطق board وnotes. كلها تتدفّق بالترتيب بلا إحداثيات. الدخول الافتراضي حركة CSS
@@ -40,7 +41,8 @@ function StageLi({
   const scene = useStageScene();
   const ref = useRef<HTMLLIElement>(null);
   const restored = scene.restored.has(element.id);
-  const plan = restored ? null : textEntrance(element.enter, motionSettings);
+  const writesInRows = element.kind === "table" && element.enter === "write";
+  const plan = restored || writesInRows ? null : textEntrance(element.enter, motionSettings);
   usePulse(ref, pulseKey(scene.cue, element.id, reduced));
   const emphasised = scene.highlighted.has(element.id) || holdsEmphasis(scene.cue, element.id, reduced);
   const cssEntrance = element.enter === undefined && !restored ? "animate-board-in" : "";
@@ -170,5 +172,7 @@ export function StageItem({ element }: { element: StageElement }) {
       return <TexBlock element={element} />;
     case "derivation":
       return <DerivationBlock element={element} />;
+    case "table":
+      return <StageLi element={element} className={item}><StageTable element={element} /></StageLi>;
   }
 }

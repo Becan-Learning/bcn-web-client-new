@@ -1,0 +1,3 @@
+{"op":"add","id":"stock","kind":"table","region":"board","layer":"scene","props":{"columns":[{"label":"التاريخ"},{"label":"الكمية","group":"المنصرف"},{"label":"التكلفة","group":"المنصرف"},{"label":"الدفعات","group":"الرصيد"},{"label":"القيمة","group":"الرصيد","align":"end"}],"rows":[["8/5","500","$500 \\times 26$","1,000 @ 26\n500 @ 24.5","38,250"]]},"meaning":"طبقات المخزون بعد حركة الصرف","anchor":{"speech":"sp_1","char":0},"wide":true,"enter":"write"}
+{"op":"animate","id":"animate-1","target":"stock","animation":"highlight","part":{"row":0,"col":3},"anchor":{"speech":"sp_1","char":76}}
+{"op":"animate","id":"animate-2","target":"stock","animation":"highlight","part":{"row":0,"col":3},"off":true,"anchor":{"speech":"sp_1","char":105}}
