@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/op.ts
-   Commit: ee506f1517d856069fa0d0495486f3a13845de6f (base of the issue #22 working tree)
+   Commit: 9b2aad01013317c6d41906c720ea2974c18fd4ef (base of the issue #23 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
@@ -12,13 +12,14 @@
  * (indicate or highlight something already drawn), `remove` (fade an element out), `move`,
  * `transform` (one element into another) and `scene` (put the current Scene aside and open a new
  * one, or restore the Scene put aside), and `update` (edit an element in place). Kinds: `note`, `text`, `tex`,
- * `derivation` (ops/text.ts), `table` (ops/table.ts), `chart` (ops/chart.ts), `diagram` (ops/diagram.ts), and `axes`, `plot`, `dot`, `line`, `arrow`,
+ * `derivation` (ops/text.ts), `counter` (ops/counter.ts), `table` (ops/table.ts), `chart` (ops/chart.ts), `diagram` (ops/diagram.ts), and `axes`, `plot`, `dot`, `line`, `arrow`,
  * `shape` (ops/figure.ts).
  * The web client vendors a copy of this file; keep it free of imports other than zod, and use
  * only the zod API that exists in both zod 3.25 and zod 4.
  */
 import { z } from "zod";
 import { ChartPartSchema, ChartPropsSchema, SetDataChangeSchema, sameChartPart } from "./ops/chart";
+import { CounterPropsSchema, SetValueChangeSchema } from "./ops/counter";
 import {
   AddNodeChangeSchema,
   DiagramEdgePartSchema,
@@ -105,6 +106,7 @@ export const AddNoteOpSchema = addOp("note", z.literal("notes"), NotePropsSchema
 export const AddTextOpSchema = addOp("text", TextRegionSchema, TextPropsSchema);
 export const AddTexOpSchema = addOp("tex", TextRegionSchema, TexPropsSchema);
 export const AddDerivationOpSchema = addOp("derivation", TextRegionSchema, DerivationPropsSchema);
+export const AddCounterOpSchema = addOp("counter", TextRegionSchema, CounterPropsSchema);
 
 // Board blocks may span the Stage's main column.
 const WideSchema = z.literal(true).optional();
@@ -126,6 +128,7 @@ export const AddOpSchema = z.discriminatedUnion("kind", [
   AddTextOpSchema,
   AddTexOpSchema,
   AddDerivationOpSchema,
+  AddCounterOpSchema,
   AddTableOpSchema,
   AddChartOpSchema,
   AddDiagramOpSchema,
@@ -203,7 +206,13 @@ export const AnimateOpSchema = z
 export type AnimateOp = z.infer<typeof AnimateOpSchema>;
 
 /** Each change carries exactly one kind-specific property. */
-export const ChangeSchema = z.union([AddRowChangeSchema, SetCellChangeSchema, SetDataChangeSchema, AddNodeChangeSchema]);
+export const ChangeSchema = z.union([
+  AddRowChangeSchema,
+  SetCellChangeSchema,
+  SetDataChangeSchema,
+  AddNodeChangeSchema,
+  SetValueChangeSchema,
+]);
 export type Change = z.infer<typeof ChangeSchema>;
 
 export const UpdateOpSchema = z.object({

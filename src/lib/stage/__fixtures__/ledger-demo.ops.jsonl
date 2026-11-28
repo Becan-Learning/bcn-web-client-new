@@ -6,14 +6,26 @@
 {"op":"animate","id":"animate-2","target":"ledger","animation":"highlight","part":{"row":2},"anchor":{"speech":"sp_1","char":298}}
 {"op":"animate","id":"animate-3","target":"ledger","animation":"highlight","part":{"row":2},"off":true,"anchor":{"speech":"sp_1","char":402}}
 {"op":"animate","id":"animate-4","target":"ledger","animation":"indicate","part":{"row":2,"col":9},"anchor":{"speech":"sp_1","char":402}}
-{"op":"add","id":"methods","kind":"chart","region":"board","layer":"scene","props":{"type":"bar","categories":["FIFO","LIFO","المتوسط المرجح"],"series":[{"name":"تكلفة المنصرف","values":[77500,85000,80500]}],"yLabel":"ريال"},"meaning":"مقارنة تكلفة المنصرف بطرق تقييم المخزون","anchor":{"speech":"sp_1","char":520},"wide":true,"enter":"create"}
-{"op":"update","id":"update-4","target":"methods","change":{"setData":{"series":[{"name":"تكلفة المنصرف","values":[90000,95000,92000]}]}},"anchor":{"speech":"sp_1","char":775}}
-{"op":"clear","id":"clear-1","layer":"scene","anchor":{"speech":"sp_1","char":849}}
-{"op":"add","id":"copies","kind":"diagram","region":"board","layer":"scene","props":{"layout":"fan","nodes":[{"id":"po","label":"أمر الشراء","sub":"ست نسخ","icon":"contract"}]},"meaning":"نسخ أمر الشراء الست وجهاتها","anchor":{"speech":"sp_1","char":849},"wide":true,"enter":"create"}
-{"op":"update","id":"update-5","target":"copies","change":{"addNode":{"node":{"id":"supplier","label":"المورد","icon":"truck"}}},"anchor":{"speech":"sp_1","char":888}}
-{"op":"animate","id":"animate-5","target":"copies","animation":"travel","part":{"edge":["po","supplier"]},"anchor":{"speech":"sp_1","char":888}}
-{"op":"update","id":"update-6","target":"copies","change":{"addNode":{"node":{"id":"purchasing","label":"قسم المشتريات","icon":"briefcase"}}},"anchor":{"speech":"sp_1","char":929}}
-{"op":"update","id":"update-7","target":"copies","change":{"addNode":{"node":{"id":"accounts","label":"قسم الحسابات","icon":"calculator"}}},"anchor":{"speech":"sp_1","char":969}}
-{"op":"update","id":"update-8","target":"copies","change":{"addNode":{"node":{"id":"receiving","label":"قسم الاستلام","icon":"package_open"}}},"anchor":{"speech":"sp_1","char":1010}}
-{"op":"update","id":"update-9","target":"copies","change":{"addNode":{"node":{"id":"inspection","label":"قسم الفحص","icon":"file_check"}}},"anchor":{"speech":"sp_1","char":1055}}
-{"op":"update","id":"update-10","target":"copies","change":{"addNode":{"node":{"id":"requester","label":"القسم الطالب","icon":"clipboard"}}},"anchor":{"speech":"sp_1","char":1102}}
+{"op":"scene","id":"scene-1","action":"new","anchor":{"speech":"sp_1","char":542}}
+{"op":"add","id":"stock-space","kind":"axes","region":"figure","layer":"scene","props":{"xRange":[0,4],"yRange":[0,5],"hidden":true},"meaning":"مساحة رسم دفعات المخزون، الأقدم في الأسفل","anchor":{"speech":"sp_1","char":542}}
+{"op":"add","id":"balance","kind":"counter","region":"notes","layer":"scene","props":{"label":"قيمة الرصيد","value":40000,"unit":"ريال"},"meaning":"قيمة رصيد المخزون الحالية","anchor":{"speech":"sp_1","char":542},"enter":"write"}
+{"op":"add","id":"batch-1","kind":"shape","region":"figure","layer":"scene","props":{"axes":"stock-space","color":"olive","filled":true,"label":"2,000 @ 20","shape":"rect","from":[1,0],"to":[3,2]},"meaning":"دفعة الرصيد الافتتاحي: ألفا وحدة بعشرين","anchor":{"speech":"sp_1","char":542},"enter":"create"}
+{"op":"add","id":"batch-2","kind":"shape","region":"figure","layer":"scene","props":{"axes":"stock-space","color":"accent","filled":true,"label":"3,000 @ 25","shape":"rect","from":[1,2],"to":[3,5]},"meaning":"دفعة الاستلام: ثلاثة آلاف وحدة بخمسة وعشرين","anchor":{"speech":"sp_1","char":614},"enter":"create"}
+{"op":"update","id":"update-4","target":"balance","change":{"setValue":115000},"anchor":{"speech":"sp_1","char":614}}
+{"op":"remove","id":"remove-1","target":"batch-1","anchor":{"speech":"sp_1","char":709}}
+{"op":"transform","id":"transform-1","target":"batch-2","to":{"op":"add","id":"batch-2-rest","kind":"shape","region":"figure","layer":"scene","props":{"axes":"stock-space","color":"accent","filled":true,"label":"1,500 @ 25","shape":"rect","from":[1,2],"to":[3,3.5]},"meaning":"ما بقي من دفعة الاستلام بعد صرف ألف وخمسمئة منها","anchor":{"speech":"sp_1","char":788}},"anchor":{"speech":"sp_1","char":788}}
+{"op":"move","id":"move-1","target":"batch-2-rest","by":[0,-2],"anchor":{"speech":"sp_1","char":873}}
+{"op":"update","id":"update-5","target":"balance","change":{"setValue":37500},"anchor":{"speech":"sp_1","char":873}}
+{"op":"animate","id":"animate-5","target":"balance","animation":"indicate","anchor":{"speech":"sp_1","char":955}}
+{"op":"scene","id":"scene-2","action":"restore","anchor":{"speech":"sp_1","char":983}}
+{"op":"add","id":"methods","kind":"chart","region":"board","layer":"scene","props":{"type":"bar","categories":["FIFO","LIFO","المتوسط المرجح"],"series":[{"name":"تكلفة المنصرف","values":[77500,85000,80500]}],"yLabel":"ريال"},"meaning":"مقارنة تكلفة المنصرف بطرق تقييم المخزون","anchor":{"speech":"sp_1","char":1028},"wide":true,"enter":"create"}
+{"op":"update","id":"update-6","target":"methods","change":{"setData":{"series":[{"name":"تكلفة المنصرف","values":[90000,95000,92000]}]}},"anchor":{"speech":"sp_1","char":1283}}
+{"op":"clear","id":"clear-1","layer":"scene","anchor":{"speech":"sp_1","char":1357}}
+{"op":"add","id":"copies","kind":"diagram","region":"board","layer":"scene","props":{"layout":"fan","nodes":[{"id":"po","label":"أمر الشراء","sub":"ست نسخ","icon":"contract"}]},"meaning":"نسخ أمر الشراء الست وجهاتها","anchor":{"speech":"sp_1","char":1357},"wide":true,"enter":"create"}
+{"op":"update","id":"update-7","target":"copies","change":{"addNode":{"node":{"id":"supplier","label":"المورد","icon":"truck"}}},"anchor":{"speech":"sp_1","char":1396}}
+{"op":"animate","id":"animate-6","target":"copies","animation":"travel","part":{"edge":["po","supplier"]},"anchor":{"speech":"sp_1","char":1396}}
+{"op":"update","id":"update-8","target":"copies","change":{"addNode":{"node":{"id":"purchasing","label":"قسم المشتريات","icon":"briefcase"}}},"anchor":{"speech":"sp_1","char":1437}}
+{"op":"update","id":"update-9","target":"copies","change":{"addNode":{"node":{"id":"accounts","label":"قسم الحسابات","icon":"calculator"}}},"anchor":{"speech":"sp_1","char":1477}}
+{"op":"update","id":"update-10","target":"copies","change":{"addNode":{"node":{"id":"receiving","label":"قسم الاستلام","icon":"package_open"}}},"anchor":{"speech":"sp_1","char":1518}}
+{"op":"update","id":"update-11","target":"copies","change":{"addNode":{"node":{"id":"inspection","label":"قسم الفحص","icon":"file_check"}}},"anchor":{"speech":"sp_1","char":1563}}
+{"op":"update","id":"update-12","target":"copies","change":{"addNode":{"node":{"id":"requester","label":"القسم الطالب","icon":"clipboard"}}},"anchor":{"speech":"sp_1","char":1610}}

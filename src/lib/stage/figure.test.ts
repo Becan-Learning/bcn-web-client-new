@@ -126,6 +126,82 @@ describe("ticks", () => {
   });
 });
 
+const rect = (id: string, from: [number, number], to: [number, number], extra = {}) => ({
+  ...base,
+  id,
+  kind: "shape",
+  props: { axes: "ax", shape: "rect", from, to, ...extra },
+});
+
+const inside = (inner: { x: number; y: number; width: number; height: number }, outer: typeof inner) =>
+  inner.x >= outer.x - 1e-6 &&
+  inner.y >= outer.y - 1e-6 &&
+  inner.x + inner.width <= outer.x + outer.width + 1e-6 &&
+  inner.y + inner.height <= outer.y + outer.height + 1e-6;
+
+describe("axes that are hidden", () => {
+  const hidden = { xRange: [0, 4], yRange: [0, 6], hidden: true };
+
+  it("draw no axis lines, ticks, grid or labels, and still map coordinates onto the panel", () => {
+    const [panel] = figure([axes("ax", { ...hidden, grid: true, xLabel: "x", yLabel: "y" }), dot("d", [0, 6]), dot("e", [4, 0])]).panels;
+    expect(panel).toMatchObject({ hidden: true, xTicks: [], yTicks: [], grid: [], xLabel: undefined, yLabel: undefined });
+    const [d, e] = panel!.items as Extract<ItemView, { kind: "dot" }>[];
+    expect([d!.cx, d!.cy]).toEqual([panel!.area.left, panel!.area.top]);
+    expect([e!.cx, e!.cy]).toEqual([panel!.area.left + panel!.area.width, panel!.area.top + panel!.area.height]);
+    expect(figure([axes()]).panels[0]!.hidden).toBe(false);
+  });
+
+  it("use the whole panel, since there are no tick numbers to leave room for", () => {
+    const [shown] = figure([axes("ax", { xRange: [0, 4], yRange: [0, 6] })]).panels;
+    const [bare] = figure([axes("ax", hidden)]).panels;
+    expect(bare!.area.width).toBeGreaterThan(shown!.area.width);
+    expect(bare!.area.height).toBeGreaterThan(shown!.area.height);
+  });
+});
+
+describe("the label of a shape", () => {
+  const hidden = { xRange: [0, 4], yRange: [0, 6], hidden: true };
+  const items = (ops: unknown[]) => figure(ops).panels[0]!.items;
+  type Shape = Extract<ItemView, { kind: "rect" | "ellipse" }>;
+  type Rect = Extract<ItemView, { kind: "rect" }>;
+
+  it("sits inside its rect, and inside it again after the rect moves", () => {
+    const drawn = [axes("ax", hidden), rect("b", [1, 2], [3, 5], { label: "3,000 @ 25" })];
+    const [before] = items(drawn) as Rect[];
+    expect(before!.label).toMatchObject({ text: "3,000 @ 25" });
+    expect(inside(before!.label!, before!)).toBe(true);
+
+    const moved = [...drawn, { op: "move", id: "m", target: "b", by: [0, -2], anchor: base.anchor }];
+    const [after] = items(moved) as Rect[];
+    expect(after!.y).toBeGreaterThan(before!.y);
+    expect(inside(after!.label!, after!)).toBe(true);
+    expect(after!.label!.y - after!.y).toBeCloseTo(before!.label!.y - before!.y);
+  });
+
+  it("sits inside the inscribed rectangle of its circle", () => {
+    const circle = { ...rect("c", [0, 0], [1, 1]), props: { axes: "ax", shape: "circle", center: [2, 3], radius: 1.5, label: "الباقي" } };
+    const [item] = items([axes("ax", hidden), circle]) as Extract<ItemView, { kind: "ellipse" }>[];
+    const half = Math.SQRT1_2;
+    const bounds = { x: item!.cx - item!.rx * half, y: item!.cy - item!.ry * half, width: item!.rx * 2 * half, height: item!.ry * 2 * half };
+    expect(item!.label).toBeDefined();
+    expect(inside(item!.label!, bounds)).toBe(true);
+  });
+
+  it("is fitted to the part of the shape that shows, and dropped when none shows", () => {
+    const [panel] = figure([axes("ax", hidden), rect("b", [3, 2], [7, 5], { label: "نصف الدفعة" })]).panels;
+    const [cut] = panel!.items as Shape[];
+    const { left: x, top: y, width, height } = panel!.area;
+    expect(inside(cut!.label!, { x, y, width, height })).toBe(true);
+    const [fitted] = figure([axes("ax", hidden), rect("b", [3, 2], [4, 5], { label: "نصف الدفعة" })]).panels[0]!.items as Shape[];
+    expect(cut!.label).toEqual(fitted!.label);
+    expect(items([axes("ax", hidden), rect("b", [5, 2], [7, 5], { label: "خارج" })])[0]).toMatchObject({ label: undefined });
+  });
+
+  it("is absent when the shape has no label", () => {
+    expect((items([axes("ax", hidden), rect("b", [1, 2], [3, 5])])[0] as Shape).label).toBeUndefined();
+  });
+});
+
 describe("the agent's shared fixtures", () => {
   it("includes the figure examples and the parabola demo", () => {
     expect(fixtures.map((f) => f.name)).toEqual(expect.arrayContaining(["figure-1.ops.jsonl", "figure-demo.ops.jsonl"]));

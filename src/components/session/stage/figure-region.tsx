@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useId, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { exitPlan, holdsEmphasis, pulseKey, svgEntrance, type MotionPlan } from "@/lib/stage/animation";
+import { exitPlan, holdsEmphasis, labelEntrance, pulseKey, svgEntrance, type MotionPlan } from "@/lib/stage/animation";
 import type { TextRun } from "@/lib/stage/bidi";
 import {
   buildFigure,
@@ -14,9 +14,11 @@ import {
   type PanelView,
   type Segment,
 } from "@/lib/stage/figure";
+import type { ShapeLabelView } from "@/lib/stage/shape-label";
 import type { ColorRole } from "@/lib/stage/ops/figure";
 import type { StageElement } from "@/lib/stage/stage";
 import { usePulse, useSlide, useStageMotion, useStageScene } from "./motion-context";
+import { RichText } from "./rich-text";
 
 /* منطقة الشكل: طبقة SVG لما يرسمه المعلّم على المحورين.
    الألوان أدوار فقط: كل دور يصير صنف `text-*` من توكنات الهوية، ويرثه الرسم
@@ -25,7 +27,10 @@ import { usePulse, useSlide, useStageMotion, useStageScene } from "./motion-cont
    الدخول الافتراضي حركة CSS تتوقّف مع «تقليل الحركة» من القاعدة العامة؛ وإن طلب الـOp دخولًا
    (create وwrite وfadeIn) فـMotion ينفّذه: الخطّ يُرسم بـpathLength والنقطة تنبثق، ومع «تقليل
    الحركة» يظهر العنصر في حالته الأخيرة. move ينزلق العنصر إلى مكانه الجديد، وindicate ينبض،
-   وhighlight يثخّن الخطّ ويضيء حوله، وإزالة العنصر تُخفيه بتلاشٍ. */
+   وhighlight يثخّن الخطّ ويضيء حوله، وإزالة العنصر تُخفيه بتلاشٍ.
+   تسمية الشكل (`label`) نص غني يتوسّط الشكل بحجم يحسبه `shape-label.ts` ليتّسع له الصندوق، وهي ابنة
+   مجموعة الشكل نفسها فتنزلق وتتلاشى معه. المحوران المخفيان (`hidden`) لا يرسمان خطًّا ولا تدريجًا
+   ولا شبكة ولا عنوانًا، ويبقى فضاء الإحداثيات. */
 
 const ROLE_CLASS: Record<ColorRole, string> = {
   ink: "text-ink",
@@ -77,6 +82,28 @@ function planProps(plan: MotionPlan | null) {
   return plan ? { initial: plan.initial, animate: plan.animate, transition: plan.transition } : { initial: false as const };
 }
 
+/**
+ * A shape's label: rich text centred in the shape, sized to fit it (the size comes from the fold,
+ * in panel units, so it scales with the panel and stays inside after a move). It is a child of
+ * the shape's group, so it slides, pulses, fades and leaves with the shape; the text role is
+ * always ink, whatever the shape's own color.
+ */
+function ShapeLabel({ label, plan }: { label: ShapeLabelView; plan: MotionPlan | null }) {
+  return (
+    <motion.foreignObject x={label.x} y={label.y} width={label.width} height={label.height} stroke="none" {...planProps(plan)}>
+      <div className="flex size-full items-center justify-center">
+        <span
+          data-shape-label
+          className="min-w-0 max-w-full truncate text-center leading-[1.25] text-ink"
+          style={{ fontSize: label.size }}
+        >
+          <RichText text={label.text} />
+        </span>
+      </div>
+    </motion.foreignObject>
+  );
+}
+
 function Item({ item }: { item: ItemView }) {
   const motionSettings = useStageMotion();
   const { reduced } = motionSettings;
@@ -119,10 +146,20 @@ function Item({ item }: { item: ItemView }) {
       );
       break;
     case "rect":
-      body = <motion.rect x={item.x} y={item.y} width={item.width} height={item.height} {...stroke} {...tint} strokeDasharray={dash} {...draw} />;
+      body = (
+        <>
+          <motion.rect x={item.x} y={item.y} width={item.width} height={item.height} {...stroke} {...tint} strokeDasharray={dash} {...draw} />
+          {item.label ? <ShapeLabel label={item.label} plan={labelEntrance(entrance.stroke)} /> : null}
+        </>
+      );
       break;
     case "ellipse":
-      body = <motion.ellipse cx={item.cx} cy={item.cy} rx={item.rx} ry={item.ry} {...stroke} {...tint} strokeDasharray={dash} {...draw} />;
+      body = (
+        <>
+          <motion.ellipse cx={item.cx} cy={item.cy} rx={item.rx} ry={item.ry} {...stroke} {...tint} strokeDasharray={dash} {...draw} />
+          {item.label ? <ShapeLabel label={item.label} plan={labelEntrance(entrance.stroke)} /> : null}
+        </>
+      );
       break;
   }
   const cssEntrance = item.enter === undefined && !restored ? enter : "";
@@ -168,13 +205,60 @@ function DotLabel({ item, label }: { item: DotItem; label: LabelView }) {
   );
 }
 
+/** The axes' own drawing: grid, the two lines and the ticks. Hidden axes have none of it. */
+function AxesLines({ panel }: { panel: PanelView }) {
+  const scene = useStageScene();
+  const motionSettings = useStageMotion();
+  const restored = scene.restored.has(panel.axesId);
+  const entrance = restored ? { group: null, stroke: null } : svgEntrance(panel.enter, "line", false, motionSettings);
+  return (
+    <motion.g
+      data-axes
+      className={`${ROLE_CLASS.muted} ${panel.enter === undefined && !restored ? enter : ""}`}
+      stroke="currentColor"
+      strokeWidth={1.5}
+      fill="none"
+      {...planProps(entrance.group)}
+    >
+      {panel.grid.length > 0 ? (
+        <g className="text-line" strokeWidth={1}>
+          {panel.grid.map((s, i) => (
+            <Line key={i} s={s} />
+          ))}
+        </g>
+      ) : null}
+      <Line s={panel.xAxis} draw={entrance.stroke ? planProps(entrance.stroke) : undefined} />
+      <Line s={panel.yAxis} draw={entrance.stroke ? planProps(entrance.stroke) : undefined} />
+      {[...panel.xTicks, ...panel.yTicks].map((t, i) => (
+        <Line key={i} s={t} />
+      ))}
+    </motion.g>
+  );
+}
+
+/** The tick numbers and the axis labels. */
+function AxesLabels({ panel }: { panel: PanelView }) {
+  return (
+    <g data-axes-labels className={`${ROLE_CLASS.muted} ${enter}`}>
+      {panel.xTicks.map((t) => (
+        <text key={`xl-${t.value}`} x={t.lx} y={t.ly} textAnchor="middle" fontSize={FONT.tick} fill="currentColor" strokeWidth={4} strokeLinejoin="round" className={halo} style={isolate}>
+          {t.label}
+        </text>
+      ))}
+      {panel.yTicks.map((t) => (
+        <text key={`yl-${t.value}`} x={t.lx} y={t.ly} textAnchor="end" fontSize={FONT.tick} fill="currentColor" strokeWidth={4} strokeLinejoin="round" className={halo} style={isolate}>
+          {t.label}
+        </text>
+      ))}
+      {panel.xLabel ? <Label label={panel.xLabel} /> : null}
+      {panel.yLabel ? <Label label={panel.yLabel} /> : null}
+    </g>
+  );
+}
+
 function Panel({ panel }: { panel: PanelView }) {
   const clipId = useId();
   const scene = useStageScene();
-  const motionSettings = useStageMotion();
-  const entrance = scene.restored.has(panel.axesId)
-    ? { group: null, stroke: null }
-    : svgEntrance(panel.enter, "line", false, motionSettings);
   const { area } = panel;
   return (
     <svg
@@ -184,6 +268,7 @@ function Panel({ panel }: { panel: PanelView }) {
       data-element-id={panel.axesId}
       data-kind="axes"
       data-axes-id={panel.axesId}
+      data-axes-hidden={panel.hidden ? "true" : undefined}
       className="mx-auto block h-auto w-full max-w-xl"
     >
       <defs>
@@ -192,27 +277,7 @@ function Panel({ panel }: { panel: PanelView }) {
         </clipPath>
       </defs>
 
-      <motion.g
-        data-axes
-        className={`${ROLE_CLASS.muted} ${panel.enter === undefined && !scene.restored.has(panel.axesId) ? enter : ""}`}
-        stroke="currentColor"
-        strokeWidth={1.5}
-        fill="none"
-        {...planProps(entrance.group)}
-      >
-        {panel.grid.length > 0 ? (
-          <g className="text-line" strokeWidth={1}>
-            {panel.grid.map((s, i) => (
-              <Line key={i} s={s} />
-            ))}
-          </g>
-        ) : null}
-        <Line s={panel.xAxis} draw={entrance.stroke ? planProps(entrance.stroke) : undefined} />
-        <Line s={panel.yAxis} draw={entrance.stroke ? planProps(entrance.stroke) : undefined} />
-        {[...panel.xTicks, ...panel.yTicks].map((t, i) => (
-          <Line key={i} s={t} />
-        ))}
-      </motion.g>
+      {panel.hidden ? null : <AxesLines panel={panel} />}
 
       <g clipPath={`url(#${clipId})`}>
         <AnimatePresence custom={scene.leaving}>
@@ -221,20 +286,7 @@ function Panel({ panel }: { panel: PanelView }) {
           ))}
         </AnimatePresence>
       </g>
-      <g data-axes-labels className={`${ROLE_CLASS.muted} ${enter}`}>
-        {panel.xTicks.map((t) => (
-          <text key={`xl-${t.value}`} x={t.lx} y={t.ly} textAnchor="middle" fontSize={FONT.tick} fill="currentColor" strokeWidth={4} strokeLinejoin="round" className={halo} style={isolate}>
-            {t.label}
-          </text>
-        ))}
-        {panel.yTicks.map((t) => (
-          <text key={`yl-${t.value}`} x={t.lx} y={t.ly} textAnchor="end" fontSize={FONT.tick} fill="currentColor" strokeWidth={4} strokeLinejoin="round" className={halo} style={isolate}>
-            {t.label}
-          </text>
-        ))}
-        {panel.xLabel ? <Label label={panel.xLabel} /> : null}
-        {panel.yLabel ? <Label label={panel.yLabel} /> : null}
-      </g>
+      {panel.hidden ? null : <AxesLabels panel={panel} />}
       <AnimatePresence custom={scene.leaving}>
         {panel.items.map((item) =>
           item.kind === "dot" && item.label ? <DotLabel key={`label-${item.id}`} item={item} label={item.label} /> : null,

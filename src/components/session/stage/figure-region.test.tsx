@@ -16,7 +16,7 @@ const fixtures = readdirSync(dir)
     ops: readFileSync(new URL(name, dir), "utf8")
       .trimEnd()
       .split("\n")
-      .map((line) => JSON.parse(line) as { id: string; kind: string; region: string }),
+      .map((line) => JSON.parse(line) as { op: string; id: string; kind: string; region: string }),
   }));
 
 function render(locale: "ar" | "en", ops: unknown[]) {
@@ -39,8 +39,12 @@ describe("Stage rendering the agent's figure fixtures", () => {
           const html = render(locale, ops);
           expect(html).toContain('data-region="figure"');
           expect(html).not.toContain("data-stage-empty");
+          // What an example removes or transforms is no longer on the Stage: only the survivors show.
+          const survivors = new Set(foldOps(ops).elements.map((element) => element.id));
           for (const op of ops) {
-            if (op.kind === "axes") expect(html).toContain(`data-axes-id="${op.id}"`);
+            if (op.op !== "add") continue;
+            if (!survivors.has(op.id)) expect(html, op.id).not.toContain(`data-element-id="${op.id}"`);
+            else if (op.kind === "axes") expect(html).toContain(`data-axes-id="${op.id}"`);
             else expect(html, op.id).toContain(`data-element-id="${op.id}"`);
           }
         });

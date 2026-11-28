@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/scene-state.ts
-   Commit: ee506f1517d856069fa0d0495486f3a13845de6f (base of the issue #22 working tree)
+   Commit: 9b2aad01013317c6d41906c720ea2974c18fd4ef (base of the issue #23 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
@@ -15,6 +15,7 @@
  */
 import { samePart, type AddOp, type Animation, type Op, type Part } from "./op";
 import { checkChartChange, checkChartPart, updateChart, type ChartState } from "./ops/chart";
+import { updateCounter, type CounterState } from "./ops/counter";
 import { checkDiagramChange, checkDiagramPart, updateDiagram } from "./ops/diagram";
 import type { Point } from "./ops/figure";
 import { checkTableChange, checkTablePart, updateTable, type TableState } from "./ops/table";
@@ -24,9 +25,14 @@ export const MAX_ASIDE = 8;
 
 export type TableElement = Extract<AddOp, { kind: "table" }> & TableState;
 export type ChartElement = Extract<AddOp, { kind: "chart" }> & ChartState;
+export type CounterElement = Extract<AddOp, { kind: "counter" }> & CounterState;
 
 /** An element on the Scene: the `add` Op that made it, with current `props`. */
-export type SceneElement = Exclude<AddOp, { kind: "table" | "chart" }> | TableElement | ChartElement;
+export type SceneElement =
+  | Exclude<AddOp, { kind: "table" | "chart" | "counter" }>
+  | TableElement
+  | ChartElement
+  | CounterElement;
 
 /** What belongs to one Scene. */
 export interface Scene {
@@ -173,6 +179,7 @@ export function checkOp(state: SceneState, op: Op): string | null {
         return target.kind === "chart" ? checkChartChange(target.props, op.change) : `a ${target.kind} cannot take a chart change`;
       if ("addNode" in op.change)
         return target.kind === "diagram" ? checkDiagramChange(target.props, op.change) : `a ${target.kind} cannot take a diagram change`;
+      if ("setValue" in op.change) return target.kind === "counter" ? null : `a ${target.kind} cannot take a counter change`;
       return target.kind === "table" ? checkTableChange(target.props, op.change) : `a ${target.kind} cannot take a table change`;
     }
     case "remove": {
@@ -247,6 +254,13 @@ export function applyOp(state: SceneState, op: Op): SceneState {
           ...state,
           elements: state.elements.map((element) =>
             element.id === op.target && element.kind === "diagram" ? updateDiagram(element, change) : element,
+          ),
+        };
+      if ("setValue" in change)
+        return {
+          ...state,
+          elements: state.elements.map((element) =>
+            element.id === op.target && element.kind === "counter" ? updateCounter(element, change) : element,
           ),
         };
       return {

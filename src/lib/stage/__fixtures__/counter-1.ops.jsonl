@@ -1,0 +1,2 @@
+{"op":"add","id":"balance","kind":"counter","region":"notes","layer":"scene","props":{"label":"قيمة الرصيد","value":40000,"unit":"ريال"},"meaning":"قيمة رصيد المخزون الحالية","anchor":{"speech":"sp_1","char":50},"enter":"write"}
+{"op":"animate","id":"animate-1","target":"balance","animation":"indicate","anchor":{"speech":"sp_1","char":79}}

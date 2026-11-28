@@ -11,7 +11,7 @@ export type MotionPlan = {
   /** `false`: render the end state at once. */
   initial: MotionValues | false;
   animate: MotionValues;
-  transition: { duration: number; ease?: "easeOut" | "easeInOut" };
+  transition: { duration: number; ease?: "easeOut" | "easeInOut"; delay?: number };
 };
 
 export const SECONDS = { enter: 0.45, draw: 0.8, exit: 0.3, pulse: 0.6, move: 0.7, travel: 0.9 } as const;
@@ -77,6 +77,19 @@ export function svgEntrance(
   if (dashed) return { group: fade, stroke: null };
   // The arrow head and the fill are not strokes: they come in with a quick fade while the line draws.
   return { group: { ...fade, transition: { duration: SECONDS.enter / 2, ease: "easeOut" } }, stroke: DRAW };
+}
+
+/**
+ * How the label inside a shape enters when the shape's stroke is drawn on: it fades in as the
+ * stroke finishes. Otherwise it comes with the shape (or, under reduced motion, is simply there).
+ */
+export function labelEntrance(stroke: MotionPlan | null): MotionPlan | null {
+  if (stroke === null) return null;
+  return {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    transition: { duration: SECONDS.enter, ease: "easeOut", delay: Math.max(0, stroke.transition.duration - SECONDS.enter) },
+  };
 }
 
 /** The pulse of `indicate`, as keyframes for Motion's `animate`. */

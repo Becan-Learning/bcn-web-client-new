@@ -8,6 +8,7 @@ import { splitStep } from "@/lib/stage/derivation";
 import { proseScale } from "@/lib/stage/fit";
 import type { StageElement } from "@/lib/stage/stage";
 import { StageChart } from "./chart";
+import { StageCounter } from "./counter";
 import { StageDiagram } from "./diagram";
 import { Fit } from "./fit";
 import { usePulse, useStageMotion, useStageScene } from "./motion-context";
@@ -183,6 +184,12 @@ export function StageItem({ element }: { element: StageElement }) {
       return <TexBlock element={element} />;
     case "derivation":
       return <DerivationBlock element={element} />;
+    case "counter":
+      return (
+        <StageLi element={element} className={`${item} rounded-md border border-line bg-panel px-4 py-3`}>
+          <StageCounter element={element} />
+        </StageLi>
+      );
     case "table":
       return <StageLi element={element} className={item}><StageTable element={element} /></StageLi>;
     case "chart":

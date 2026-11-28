@@ -1,20 +1,30 @@
 "use client";
 
 import { animate, motion, useMotionValue } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { tableCount } from "@/lib/stage/table-number";
 import { RichText } from "./rich-text";
 
 const fadeSeconds = 0.25;
 const countSeconds = 0.65;
 
-export function CountingNumber({ format, svg = false }: { format: (progress: number) => string; svg?: boolean }) {
+export function CountingNumber({ format, svg = false, onDone }: {
+  format: (progress: number) => string;
+  svg?: boolean;
+  /** Called once when the count reaches its end (not when it is cut short). */
+  onDone?: () => void;
+}) {
   const text = useMotionValue(format(0));
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
   useEffect(() => {
     const controls = animate(0, 1, {
       duration: countSeconds,
       ease: "easeOut",
       onUpdate: (progress) => text.set(format(progress)),
+      onComplete: () => done.current?.(),
     });
     return () => controls.stop();
   }, [format, text]);

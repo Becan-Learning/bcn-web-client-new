@@ -1,6 +1,7 @@
 import { splitLatinRuns, type TextRun } from "./bidi";
 import type { Entrance } from "./op";
 import type { ColorRole } from "./ops/figure";
+import { fitShapeLabel, type Box, type ShapeLabelView } from "./shape-label";
 import type { StageElement } from "./stage";
 
 /* منطقة الشكل (figure): طيّ نقيّ لعناصر المنطقة إلى هندسة جاهزة للرسم.
@@ -11,6 +12,8 @@ import type { StageElement } from "./stage";
 /** The SVG user-unit space of one panel. A phone shows it at about 1:1. */
 export const PANEL = { width: 360, height: 300 } as const;
 const MARGIN = { left: 34, right: 14, top: 14, bottom: 28 } as const;
+/** Hidden axes have no tick numbers to leave room for. */
+const BARE_MARGIN = { left: 8, right: 8, top: 8, bottom: 8 } as const;
 const TICK_LENGTH = 4;
 const DOT_GAP = 9;
 export const FONT = { tick: 12, label: 14 } as const;
@@ -43,6 +46,7 @@ export type RectItem = ItemBase & {
   height: number;
   dashed: boolean;
   filled: boolean;
+  label?: ShapeLabelView;
 };
 export type EllipseItem = ItemBase & {
   kind: "ellipse";
@@ -52,6 +56,7 @@ export type EllipseItem = ItemBase & {
   ry: number;
   dashed: boolean;
   filled: boolean;
+  label?: ShapeLabelView;
 };
 export type ItemView = PlotItem | DotItem | SegmentItem | RectItem | EllipseItem;
 
@@ -59,6 +64,8 @@ export type PanelView = {
   axesId: string;
   meaning: string;
   enter?: Entrance;
+  /** Hidden axes draw nothing of their own: only the coordinate space remains. */
+  hidden: boolean;
   width: number;
   height: number;
   /** The plot area; everything the model draws is clipped to it. */
@@ -114,11 +121,13 @@ function labelView(text: string, x: number, y: number, size: number, width: numb
 
 function buildPanel(axesEl: Extract<StageElement, { kind: "axes" }>, members: StageElement[]): PanelView {
   const { xRange, yRange } = axesEl.props;
+  const hidden = axesEl.props.hidden === true;
+  const margin = hidden ? BARE_MARGIN : MARGIN;
   const area: Area = {
-    left: MARGIN.left,
-    top: MARGIN.top,
-    width: PANEL.width - MARGIN.left - MARGIN.right,
-    height: PANEL.height - MARGIN.top - MARGIN.bottom,
+    left: margin.left,
+    top: margin.top,
+    width: PANEL.width - margin.left - margin.right,
+    height: PANEL.height - margin.top - margin.bottom,
   };
   const sx = area.width / (xRange[1] - xRange[0]);
   const sy = area.height / (yRange[1] - yRange[0]);
@@ -131,7 +140,9 @@ function buildPanel(axesEl: Extract<StageElement, { kind: "axes" }>, members: St
   const xAxisY = py(clamp(0, yRange[0], yRange[1]));
   const yAxisX = px(clamp(0, xRange[0], xRange[1]));
 
-  const xTicks: Tick[] = ticksFor(xRange[0], xRange[1], axesEl.props.xStep).map((value) => ({
+  const xValues = hidden ? [] : ticksFor(xRange[0], xRange[1], axesEl.props.xStep);
+  const yValues = hidden ? [] : ticksFor(yRange[0], yRange[1], axesEl.props.yStep);
+  const xTicks: Tick[] = xValues.map((value) => ({
     value,
     x1: px(value),
     y1: xAxisY - TICK_LENGTH,
@@ -141,7 +152,7 @@ function buildPanel(axesEl: Extract<StageElement, { kind: "axes" }>, members: St
     lx: px(value),
     ly: round(xAxisY + TICK_LENGTH + FONT.tick),
   }));
-  const yTicks: Tick[] = ticksFor(yRange[0], yRange[1], axesEl.props.yStep)
+  const yTicks: Tick[] = yValues
     .filter((value) => value !== 0 || xRange[0] > 0 || xRange[1] < 0) // zero is already written on the x axis
     .map((value) => ({
       value,
@@ -154,7 +165,7 @@ function buildPanel(axesEl: Extract<StageElement, { kind: "axes" }>, members: St
       ly: round(py(value) + FONT.tick / 3),
     }));
 
-  const grid: Segment[] = axesEl.props.grid
+  const grid: Segment[] = axesEl.props.grid && !hidden
     ? [
         ...xTicks.map((t) => ({ x1: t.x1, y1: area.top, x2: t.x2, y2: bottom })),
         ...yTicks.map((t) => ({ x1: area.left, y1: t.y1, x2: right, y2: t.y2 })),
@@ -171,6 +182,7 @@ function buildPanel(axesEl: Extract<StageElement, { kind: "axes" }>, members: St
     axesId: axesEl.id,
     meaning: axesEl.meaning,
     enter: axesEl.enter,
+    hidden,
     width: PANEL.width,
     height: PANEL.height,
     area,
@@ -179,10 +191,10 @@ function buildPanel(axesEl: Extract<StageElement, { kind: "axes" }>, members: St
     xTicks,
     yTicks,
     grid,
-    xLabel: axesEl.props.xLabel
+    xLabel: axesEl.props.xLabel && !hidden
       ? labelView(axesEl.props.xLabel, right - 4 - textWidth(axesEl.props.xLabel, FONT.label) / 2, xAxisY - 8, FONT.label, PANEL.width)
       : undefined,
-    yLabel: axesEl.props.yLabel
+    yLabel: axesEl.props.yLabel && !hidden
       ? labelView(axesEl.props.yLabel, yAxisX + 10 + textWidth(axesEl.props.yLabel, FONT.label) / 2, area.top + FONT.label, FONT.label, PANEL.width)
       : undefined,
     items,
@@ -247,27 +259,49 @@ function buildItem(el: StageElement, m: Mapper): ItemView | null {
     }
     case "shape": {
       const common = { color: el.props.color ?? "ink", dashed: el.props.dashed ?? false, filled: el.props.filled ?? false };
+      const labelIn = (box: Box) => {
+        const visible = intersection(box, m.area);
+        return el.props.label && visible ? fitShapeLabel(el.props.label, visible) ?? undefined : undefined;
+      };
       if (el.props.shape === "rect") {
         const [ax, ay] = el.props.from;
         const [bx, by] = el.props.to;
         const x = Math.min(m.px(ax), m.px(bx));
         const y = Math.min(m.py(ay), m.py(by));
-        return { ...base, ...common, kind: "rect", origin: { x, y }, x, y, width: round(Math.abs(m.px(bx) - m.px(ax))), height: round(Math.abs(m.py(by) - m.py(ay))) };
+        const width = round(Math.abs(m.px(bx) - m.px(ax)));
+        const height = round(Math.abs(m.py(by) - m.py(ay)));
+        return { ...base, ...common, kind: "rect", origin: { x, y }, x, y, width, height, label: labelIn({ x, y, width, height }) };
       }
+      const cx = m.px(el.props.center[0]);
+      const cy = m.py(el.props.center[1]);
+      const rx = round(el.props.radius * m.sx);
+      const ry = round(el.props.radius * m.sy);
+      // The label goes in the rectangle inscribed in the ellipse, whose corners touch it.
+      const inscribed = { x: cx - rx * Math.SQRT1_2, y: cy - ry * Math.SQRT1_2, width: 2 * rx * Math.SQRT1_2, height: 2 * ry * Math.SQRT1_2 };
       return {
         ...base,
         ...common,
         kind: "ellipse",
-        origin: { x: m.px(el.props.center[0]), y: m.py(el.props.center[1]) },
-        cx: m.px(el.props.center[0]),
-        cy: m.py(el.props.center[1]),
-        rx: round(el.props.radius * m.sx),
-        ry: round(el.props.radius * m.sy),
+        origin: { x: cx, y: cy },
+        cx,
+        cy,
+        rx,
+        ry,
+        label: labelIn(inscribed),
       };
     }
     default:
       return null;
   }
+}
+
+/** The part of `box` inside `area`, or null when they do not meet. */
+function intersection(box: Box, area: Area): Box | null {
+  const x = Math.max(box.x, area.left);
+  const y = Math.max(box.y, area.top);
+  const width = Math.min(box.x + box.width, area.left + area.width) - x;
+  const height = Math.min(box.y + box.height, area.top + area.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
 }
 
 function dotLabel(text: string, side: "above" | "below" | "start" | "end", cx: number, cy: number): LabelView {
