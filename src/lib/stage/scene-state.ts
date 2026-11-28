@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/scene-state.ts
-   Commit: a708bd9a952edb82d0b7cd17ebeb93cd2f87aa0c (base of the issue #21 working tree)
+   Commit: ee506f1517d856069fa0d0495486f3a13845de6f (base of the issue #22 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
@@ -15,6 +15,7 @@
  */
 import { samePart, type AddOp, type Animation, type Op, type Part } from "./op";
 import { checkChartChange, checkChartPart, updateChart, type ChartState } from "./ops/chart";
+import { checkDiagramChange, checkDiagramPart, updateDiagram } from "./ops/diagram";
 import type { Point } from "./ops/figure";
 import { checkTableChange, checkTablePart, updateTable, type TableState } from "./ops/table";
 
@@ -159,6 +160,8 @@ export function checkOp(state: SceneState, op: Op): string | null {
       const target = findElement(state, op.target);
       if (!target) return `unknown element "${op.target}" (it must be on the current Scene)`;
       if (op.part === undefined) return null;
+      if ("node" in op.part || "edge" in op.part)
+        return target.kind === "diagram" ? checkDiagramPart(target.props, op.part) : `a ${target.kind} has no diagram parts`;
       if ("category" in op.part)
         return target.kind === "chart" ? checkChartPart(target.props, op.part) : `a ${target.kind} has no chart parts`;
       return target.kind === "table" ? checkTablePart(target.props, op.part) : `a ${target.kind} has no table parts`;
@@ -168,6 +171,8 @@ export function checkOp(state: SceneState, op: Op): string | null {
       if (!target) return `unknown element "${op.target}" (it must be on the current Scene)`;
       if ("setData" in op.change)
         return target.kind === "chart" ? checkChartChange(target.props, op.change) : `a ${target.kind} cannot take a chart change`;
+      if ("addNode" in op.change)
+        return target.kind === "diagram" ? checkDiagramChange(target.props, op.change) : `a ${target.kind} cannot take a diagram change`;
       return target.kind === "table" ? checkTableChange(target.props, op.change) : `a ${target.kind} cannot take a table change`;
     }
     case "remove": {
@@ -237,6 +242,13 @@ export function applyOp(state: SceneState, op: Op): SceneState {
           cue: state.cue?.target === op.target && removedPart(state.cue.part) ? null : state.cue,
         };
       }
+      if ("addNode" in change)
+        return {
+          ...state,
+          elements: state.elements.map((element) =>
+            element.id === op.target && element.kind === "diagram" ? updateDiagram(element, change) : element,
+          ),
+        };
       return {
         ...state,
         elements: state.elements.map((element) =>

@@ -14,7 +14,7 @@ export type MotionPlan = {
   transition: { duration: number; ease?: "easeOut" | "easeInOut" };
 };
 
-export const SECONDS = { enter: 0.45, draw: 0.8, exit: 0.3, pulse: 0.6, move: 0.7 } as const;
+export const SECONDS = { enter: 0.45, draw: 0.8, exit: 0.3, pulse: 0.6, move: 0.7, travel: 0.9 } as const;
 
 /** The end state that `reduced` motion jumps to. */
 const NOW: MotionPlan = { initial: false, animate: {}, transition: { duration: 0 } };
@@ -105,4 +105,11 @@ export function leavingId(cue: Cue | null): string | null {
 export function exitPlan(leaving: string | null, id: string, reduced: boolean): { opacity: number; transition: { duration: number } } {
   const fades = leaving === id && !reduced;
   return { opacity: fades ? 0 : 1, transition: { duration: fades ? SECONDS.exit : 0 } };
+}
+
+/** The edge (from, to) the latest cue runs a marker along on this element, or null when it is not a `travel` of this element. */
+export function travelEdge(cue: Cue | null, id: string): readonly [string, string] | null {
+  return cue !== null && cue.target === id && cue.animation === "travel" && cue.part !== undefined && "edge" in cue.part
+    ? cue.part.edge
+    : null;
 }

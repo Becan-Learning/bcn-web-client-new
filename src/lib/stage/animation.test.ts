@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { exitPlan, holdsEmphasis, leavingId, pulseKey, svgEntrance, textEntrance } from "./animation";
+import { exitPlan, holdsEmphasis, leavingId, pulseKey, svgEntrance, textEntrance, travelEdge } from "./animation";
+import type { Cue } from "./scene-state";
 
 const motion = { reduced: false, rtl: true };
 const reduced = { reduced: true, rtl: true };
@@ -60,5 +61,17 @@ describe("cues", () => {
     expect(exitPlan("a", "a", false)).toEqual({ opacity: 0, transition: { duration: 0.3 } });
     expect(exitPlan("a", "b", false).transition.duration).toBe(0);
     expect(exitPlan("a", "a", true).transition.duration).toBe(0);
+  });
+});
+
+describe("travelEdge", () => {
+  const travel: Cue = { op: "animate-3", target: "flow", animation: "travel", part: { edge: ["a", "b"] } };
+  it("names the edge of a travel cue aimed at the element", () => {
+    expect(travelEdge(travel, "flow")).toEqual(["a", "b"]);
+  });
+  it("is null for other elements, other animations and no cue", () => {
+    expect(travelEdge(travel, "other")).toBeNull();
+    expect(travelEdge({ ...travel, animation: "indicate", part: { node: "a" } }, "flow")).toBeNull();
+    expect(travelEdge(null, "flow")).toBeNull();
   });
 });

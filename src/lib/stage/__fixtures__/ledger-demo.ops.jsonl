@@ -8,3 +8,12 @@
 {"op":"animate","id":"animate-4","target":"ledger","animation":"indicate","part":{"row":2,"col":9},"anchor":{"speech":"sp_1","char":402}}
 {"op":"add","id":"methods","kind":"chart","region":"board","layer":"scene","props":{"type":"bar","categories":["FIFO","LIFO","المتوسط المرجح"],"series":[{"name":"تكلفة المنصرف","values":[77500,85000,80500]}],"yLabel":"ريال"},"meaning":"مقارنة تكلفة المنصرف بطرق تقييم المخزون","anchor":{"speech":"sp_1","char":520},"wide":true,"enter":"create"}
 {"op":"update","id":"update-4","target":"methods","change":{"setData":{"series":[{"name":"تكلفة المنصرف","values":[90000,95000,92000]}]}},"anchor":{"speech":"sp_1","char":775}}
+{"op":"clear","id":"clear-1","layer":"scene","anchor":{"speech":"sp_1","char":849}}
+{"op":"add","id":"copies","kind":"diagram","region":"board","layer":"scene","props":{"layout":"fan","nodes":[{"id":"po","label":"أمر الشراء","sub":"ست نسخ","icon":"contract"}]},"meaning":"نسخ أمر الشراء الست وجهاتها","anchor":{"speech":"sp_1","char":849},"wide":true,"enter":"create"}
+{"op":"update","id":"update-5","target":"copies","change":{"addNode":{"node":{"id":"supplier","label":"المورد","icon":"truck"}}},"anchor":{"speech":"sp_1","char":888}}
+{"op":"animate","id":"animate-5","target":"copies","animation":"travel","part":{"edge":["po","supplier"]},"anchor":{"speech":"sp_1","char":888}}
+{"op":"update","id":"update-6","target":"copies","change":{"addNode":{"node":{"id":"purchasing","label":"قسم المشتريات","icon":"briefcase"}}},"anchor":{"speech":"sp_1","char":929}}
+{"op":"update","id":"update-7","target":"copies","change":{"addNode":{"node":{"id":"accounts","label":"قسم الحسابات","icon":"calculator"}}},"anchor":{"speech":"sp_1","char":969}}
+{"op":"update","id":"update-8","target":"copies","change":{"addNode":{"node":{"id":"receiving","label":"قسم الاستلام","icon":"package_open"}}},"anchor":{"speech":"sp_1","char":1010}}
+{"op":"update","id":"update-9","target":"copies","change":{"addNode":{"node":{"id":"inspection","label":"قسم الفحص","icon":"file_check"}}},"anchor":{"speech":"sp_1","char":1055}}
+{"op":"update","id":"update-10","target":"copies","change":{"addNode":{"node":{"id":"requester","label":"القسم الطالب","icon":"clipboard"}}},"anchor":{"speech":"sp_1","char":1102}}

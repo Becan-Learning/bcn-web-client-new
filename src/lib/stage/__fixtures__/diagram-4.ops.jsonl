@@ -1,0 +1,2 @@
+{"op":"add","id":"cycle","kind":"diagram","region":"board","layer":"scene","props":{"layout":"cycle","nodes":[{"id":"order","label":"أمر الشراء","icon":"contract"},{"id":"receive","label":"استلام البضاعة","icon":"box"},{"id":"invoice","label":"فاتورة المورد","icon":"invoice"},{"id":"pay","label":"الدفع","icon":"cash"}]},"meaning":"دورة الشراء والدفع","anchor":{"speech":"sp_1","char":0},"enter":"create"}
+{"op":"animate","id":"animate-1","target":"cycle","animation":"travel","part":{"edge":["pay","order"]},"anchor":{"speech":"sp_1","char":66}}

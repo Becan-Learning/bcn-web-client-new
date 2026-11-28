@@ -1,6 +1,6 @@
 /* VENDORED COPY. Do not edit here.
    Source: Becan-Learning/bcn-lk-agent-new, scene-engine/src/op.ts
-   Commit: a708bd9a952edb82d0b7cd17ebeb93cd2f87aa0c (base of the issue #21 working tree)
+   Commit: ee506f1517d856069fa0d0495486f3a13845de6f (base of the issue #22 working tree)
    CONTRACT_VERSION: 5 (docs/contract.md in the agent repo)
    Re-vendor by copying op.ts, scene-state.ts and ops/*.ts as they are, dropping the ".js" suffix on
    their relative imports, together with scene-engine/fixtures/*.jsonl, and update this header. */
@@ -12,13 +12,20 @@
  * (indicate or highlight something already drawn), `remove` (fade an element out), `move`,
  * `transform` (one element into another) and `scene` (put the current Scene aside and open a new
  * one, or restore the Scene put aside), and `update` (edit an element in place). Kinds: `note`, `text`, `tex`,
- * `derivation` (ops/text.ts), `table` (ops/table.ts), `chart` (ops/chart.ts), and `axes`, `plot`, `dot`, `line`, `arrow`,
+ * `derivation` (ops/text.ts), `table` (ops/table.ts), `chart` (ops/chart.ts), `diagram` (ops/diagram.ts), and `axes`, `plot`, `dot`, `line`, `arrow`,
  * `shape` (ops/figure.ts).
  * The web client vendors a copy of this file; keep it free of imports other than zod, and use
  * only the zod API that exists in both zod 3.25 and zod 4.
  */
 import { z } from "zod";
 import { ChartPartSchema, ChartPropsSchema, SetDataChangeSchema, sameChartPart } from "./ops/chart";
+import {
+  AddNodeChangeSchema,
+  DiagramEdgePartSchema,
+  DiagramNodePartSchema,
+  DiagramPropsSchema,
+  sameDiagramPart,
+} from "./ops/diagram";
 import {
   AxesPropsSchema,
   DotPropsSchema,
@@ -103,6 +110,7 @@ export const AddDerivationOpSchema = addOp("derivation", TextRegionSchema, Deriv
 const WideSchema = z.literal(true).optional();
 export const AddTableOpSchema = addOp("table", z.literal("board"), TablePropsSchema).extend({ wide: WideSchema });
 export const AddChartOpSchema = addOp("chart", z.literal("board"), ChartPropsSchema).extend({ wide: WideSchema });
+export const AddDiagramOpSchema = addOp("diagram", z.literal("board"), DiagramPropsSchema).extend({ wide: WideSchema });
 
 // Figure kinds (ops/figure.ts): placed in math coordinates of an axes.
 export const AddAxesOpSchema = addOp("axes", FigureRegionSchema, AxesPropsSchema);
@@ -120,6 +128,7 @@ export const AddOpSchema = z.discriminatedUnion("kind", [
   AddDerivationOpSchema,
   AddTableOpSchema,
   AddChartOpSchema,
+  AddDiagramOpSchema,
   AddAxesOpSchema,
   AddPlotOpSchema,
   AddDotOpSchema,
@@ -148,18 +157,28 @@ export const ClearOpSchema = z
   .strict();
 export type ClearOp = z.infer<typeof ClearOpSchema>;
 
-/** Animations of something already drawn. `indicate` pulses once; `highlight` marks it until `off`. */
-export const ANIMATIONS = ["indicate", "highlight"] as const;
+/**
+ * Animations of something already drawn. `indicate` pulses once; `highlight` marks it until `off`;
+ * `travel` runs a marker once along a diagram edge (its part).
+ */
+export const ANIMATIONS = ["indicate", "highlight", "travel"] as const;
 export const AnimationSchema = z.enum(ANIMATIONS);
 export type Animation = z.infer<typeof AnimationSchema>;
 
 /** Each part names a piece of the target element. */
-export const PartSchema = z.union([TableRowPartSchema, TableCellPartSchema, ChartPartSchema]);
+export const PartSchema = z.union([
+  TableRowPartSchema,
+  TableCellPartSchema,
+  ChartPartSchema,
+  DiagramNodePartSchema,
+  DiagramEdgePartSchema,
+]);
 export type Part = z.infer<typeof PartSchema>;
 
 export function samePart(first: Part | undefined, second: Part | undefined): boolean {
   if (!first || !second) return first === second;
   if ("category" in first) return "category" in second && sameChartPart(first, second);
+  if ("node" in first || "edge" in first) return ("node" in second || "edge" in second) && sameDiagramPart(first, second);
   return "row" in second && sameTablePart(first, second);
 }
 
@@ -177,11 +196,14 @@ export const AnimateOpSchema = z
   .strict()
   .refine((op) => op.off === undefined || op.animation === "highlight", {
     message: "off belongs to highlight only",
+  })
+  .refine((op) => (op.animation === "travel") === (op.part !== undefined && "edge" in op.part), {
+    message: "travel takes an edge part, and only travel does",
   });
 export type AnimateOp = z.infer<typeof AnimateOpSchema>;
 
 /** Each change carries exactly one kind-specific property. */
-export const ChangeSchema = z.union([AddRowChangeSchema, SetCellChangeSchema, SetDataChangeSchema]);
+export const ChangeSchema = z.union([AddRowChangeSchema, SetCellChangeSchema, SetDataChangeSchema, AddNodeChangeSchema]);
 export type Change = z.infer<typeof ChangeSchema>;
 
 export const UpdateOpSchema = z.object({

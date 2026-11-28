@@ -1,15 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useId, useMemo, useState, type ReactNode } from "react";
-import { holdsEmphasis, pulseKey, SECONDS } from "@/lib/stage/animation";
+import { useId, useMemo, useState } from "react";
+import { SECONDS } from "@/lib/stage/animation";
 import { splitLatinRuns } from "@/lib/stage/bidi";
 import { chartCount, chartLayout, chartNumber, type ChartLayout } from "@/lib/stage/chart-layout";
-import { samePart } from "@/lib/stage/op";
-import type { ChartPart, ChartProps } from "@/lib/stage/ops/chart";
+import type { ChartProps } from "@/lib/stage/ops/chart";
 import { westernDigits } from "@/lib/stage/rich-text";
 import type { ChartElement } from "@/lib/stage/scene-state";
 import { useStageMotion, useStageScene } from "./motion-context";
+import { PartEmphasis } from "./part-emphasis";
 import { CountingNumber } from "./table-cell-value";
 
 const seriesColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
@@ -205,26 +205,4 @@ function ChartSeries({ id, index, item, type, layout, reduced, draw, previousLay
 function ValueLabel({ value, previous }: { value: number; previous?: number }) {
   const format = useMemo(() => chartCount(previous, value), [previous, value]);
   return format ? <CountingNumber key={value} format={format} svg /> : chartNumber(value);
-}
-
-function PartEmphasis({ id, part, reduced, children }: {
-  id: string;
-  part: ChartPart;
-  reduced: boolean;
-  children: ReactNode;
-}) {
-  const { cue, highlightedParts } = useStageScene();
-  const highlighted = highlightedParts.some((mark) => mark.target === id && samePart(mark.part, part));
-  const emphasis = highlighted || holdsEmphasis(cue, id, reduced, part);
-  const pulse = cue?.animation === "indicate" || highlighted ? pulseKey(cue, id, reduced, part) : null;
-  if (!emphasis && !pulse) return null;
-  const end = emphasis ? 1 : 0;
-  return (
-    <motion.g key={pulse} data-chart-emphasis="" data-emphasis={emphasis ? "" : undefined} pointerEvents="none"
-      initial={pulse ? { opacity: end } : false}
-      animate={{ opacity: pulse ? [end, emphasis ? 0.4 : 1, end] : end }}
-      transition={pulse ? { duration: SECONDS.pulse } : still}>
-      {children}
-    </motion.g>
-  );
 }

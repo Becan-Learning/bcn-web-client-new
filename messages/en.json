@@ -1157,6 +1157,9 @@
       "tone": {
         "key": "Key point",
         "warning": "Watch out"
+      },
+      "diagram": {
+        "edge": "from {from} to {to}"
       }
     }
   }

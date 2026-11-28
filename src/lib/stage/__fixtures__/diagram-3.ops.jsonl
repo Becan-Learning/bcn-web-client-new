@@ -1,0 +1,5 @@
+{"op":"add","id":"org","kind":"diagram","region":"board","layer":"scene","props":{"layout":"tree","nodes":[{"id":"head","label":"مدير المخازن","icon":"person"},{"id":"receiving","label":"الاستلام","icon":"box"},{"id":"stock","label":"حفظ المخزون","icon":"warehouse"},{"id":"check","label":"الفحص","sub":"فحص الكمية والجودة","icon":"list_checks"}],"edges":[{"from":"head","to":"receiving"},{"from":"head","to":"stock"},{"from":"receiving","to":"check"}]},"meaning":"هيكل إدارة المخازن","anchor":{"speech":"sp_1","char":0},"wide":true,"enter":"create"}
+{"op":"animate","id":"animate-1","target":"org","animation":"indicate","part":{"node":"head"},"anchor":{"speech":"sp_1","char":48}}
+{"op":"animate","id":"animate-2","target":"org","animation":"highlight","part":{"node":"check"},"anchor":{"speech":"sp_1","char":74}}
+{"op":"animate","id":"animate-3","target":"org","animation":"highlight","part":{"node":"check"},"off":true,"anchor":{"speech":"sp_1","char":74}}
+{"op":"update","id":"update-1","target":"org","change":{"addNode":{"node":{"id":"issue","label":"الصرف","icon":"truck_delivery"},"from":"head"}},"anchor":{"speech":"sp_1","char":74}}

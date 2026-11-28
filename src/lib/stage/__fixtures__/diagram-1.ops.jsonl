@@ -1,0 +1,5 @@
+{"op":"add","id":"purchase","kind":"diagram","region":"board","layer":"scene","props":{"layout":"row","nodes":[{"id":"indent","label":"طلب الشراء","sub":"من القسم الطالب","icon":"clipboard"}]},"meaning":"مراحل إجراءات الشراء","anchor":{"speech":"sp_1","char":40},"wide":true,"enter":"create"}
+{"op":"update","id":"update-1","target":"purchase","change":{"addNode":{"node":{"id":"tender","label":"طرح المناقصة","icon":"megaphone"},"from":"indent"}},"anchor":{"speech":"sp_1","char":86}}
+{"op":"animate","id":"animate-1","target":"purchase","animation":"travel","part":{"edge":["indent","tender"]},"anchor":{"speech":"sp_1","char":86}}
+{"op":"update","id":"update-2","target":"purchase","change":{"addNode":{"node":{"id":"award","label":"ترسية العرض","icon":"handshake"}}},"anchor":{"speech":"sp_1","char":119}}
+{"op":"animate","id":"animate-2","target":"purchase","animation":"highlight","part":{"node":"award"},"anchor":{"speech":"sp_1","char":119}}

@@ -8,6 +8,7 @@ import { splitStep } from "@/lib/stage/derivation";
 import { proseScale } from "@/lib/stage/fit";
 import type { StageElement } from "@/lib/stage/stage";
 import { StageChart } from "./chart";
+import { StageDiagram } from "./diagram";
 import { Fit } from "./fit";
 import { usePulse, useStageMotion, useStageScene } from "./motion-context";
 import { Tex } from "./math";
@@ -43,7 +44,7 @@ function StageLi({
   const ref = useRef<HTMLLIElement>(null);
   const restored = scene.restored.has(element.id);
   const writesInRows = element.kind === "table" && element.enter === "write";
-  const drawsChart = element.kind === "chart" && element.enter === "create";
+  const drawsChart = (element.kind === "chart" || element.kind === "diagram") && element.enter === "create";
   const plan = restored || writesInRows || drawsChart ? null : textEntrance(element.enter, motionSettings);
   usePulse(ref, pulseKey(scene.cue, element.id, reduced));
   const emphasised = scene.highlighted.has(element.id) || holdsEmphasis(scene.cue, element.id, reduced);
@@ -186,5 +187,7 @@ export function StageItem({ element }: { element: StageElement }) {
       return <StageLi element={element} className={item}><StageTable element={element} /></StageLi>;
     case "chart":
       return <StageLi element={element} className={item}><StageChart element={element} /></StageLi>;
+    case "diagram":
+      return <StageLi element={element} className={item}><StageDiagram element={element} /></StageLi>;
   }
 }

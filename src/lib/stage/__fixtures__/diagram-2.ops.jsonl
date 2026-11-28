@@ -1,0 +1,4 @@
+{"op":"add","id":"order","kind":"diagram","region":"board","layer":"scene","props":{"layout":"fan","nodes":[{"id":"po","label":"أمر الشراء","icon":"contract"}]},"meaning":"نسخ أمر الشراء تذهب إلى الجهات المعنية","anchor":{"speech":"sp_1","char":0},"enter":"create"}
+{"op":"update","id":"update-1","target":"order","change":{"addNode":{"node":{"id":"supplier","label":"المورد","icon":"truck"}}},"anchor":{"speech":"sp_1","char":41}}
+{"op":"update","id":"update-2","target":"order","change":{"addNode":{"node":{"id":"purchasing","label":"قسم المشتريات","icon":"briefcase"}}},"anchor":{"speech":"sp_1","char":66}}
+{"op":"animate","id":"animate-1","target":"order","animation":"travel","part":{"edge":["po","purchasing"]},"anchor":{"speech":"sp_1","char":66}}

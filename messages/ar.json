@@ -1157,6 +1157,9 @@
       "tone": {
         "key": "للتذكّر",
         "warning": "انتبه"
+      },
+      "diagram": {
+        "edge": "من {from} إلى {to}"
       }
     }
   }
