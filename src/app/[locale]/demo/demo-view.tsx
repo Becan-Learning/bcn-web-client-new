@@ -44,6 +44,7 @@ export type DemoViewProps = {
 export function DemoView({ phase, stage, tutor, missingParams, onStart, onEnd, onAsk, voice, reduce = false, children }: DemoViewProps) {
   const t = useTranslations("Demo");
   const tSession = useTranslations("Session");
+  const live = phase === "live";
   const recording = voice !== undefined && voice.startedAt !== null;
   const { agentVersion, lesson, topic, answering, ending } = tutor;
   const mismatch = agentVersion !== null && isContractMismatch(agentVersion);
@@ -52,14 +53,18 @@ export function DemoView({ phase, stage, tutor, missingParams, onStart, onEnd, o
     <>
       <header className="flex items-center justify-between gap-4 px-4 py-3 md:px-6">
         <h1 className="text-xl font-bold text-ink">{t("title")}</h1>
-        {phase === "live" ? (
+        {live ? (
           <button type="button" onClick={onEnd} className={secondaryButton}>
             {t("end")}
           </button>
         ) : null}
       </header>
 
-      <main className="mx-auto flex min-h-0 w-full max-w-page flex-1 flex-col gap-6 overflow-y-auto px-4 py-4 md:px-6">
+      <main
+        className={`mx-auto flex min-h-0 w-full flex-1 flex-col gap-6 overflow-y-auto px-4 py-4 md:px-6 ${
+          live ? "min-[80rem]:gap-4 min-[80rem]:overflow-hidden min-[80rem]:pb-0 min-[80rem]:[&>p]:shrink-0" : "max-w-page"
+        }`}
+      >
         {mismatch ? (
           <p role="alert" data-contract-mismatch className="rounded-md border border-error px-4 py-3 text-error">
             {t("contractMismatch", { agent: agentVersion, page: CONTRACT_VERSION })}
@@ -78,7 +83,11 @@ export function DemoView({ phase, stage, tutor, missingParams, onStart, onEnd, o
         ) : null}
 
         {lesson ? (
-          <div data-progress aria-live="polite" className="flex flex-col gap-1">
+          <div
+            data-progress
+            aria-live="polite"
+            className={`flex flex-col gap-1 ${live ? "min-[80rem]:shrink-0 min-[80rem]:flex-row min-[80rem]:items-baseline min-[80rem]:gap-6" : ""}`}
+          >
             <p data-lesson className="text-sm text-ink-2">
               <span>{t("lessonLabel", { index: lesson.index })}</span>
               <span aria-hidden> · </span>
@@ -102,10 +111,15 @@ export function DemoView({ phase, stage, tutor, missingParams, onStart, onEnd, o
           </div>
         ) : null}
 
-        <Stage state={stage} />
+        {live && agentVersion === null ? <p className="order-last text-ink-2 min-[80rem]:order-none">{t("waiting")}</p> : null}
 
-        {phase === "live" ? (
-          <>
+        <Stage state={stage} fitHeight={live} />
+
+        {live ? (
+          <footer
+            data-question-bar
+            className="contents min-[80rem]:flex min-[80rem]:shrink-0 min-[80rem]:flex-col min-[80rem]:gap-2 min-[80rem]:border-t min-[80rem]:border-line min-[80rem]:pt-3 min-[80rem]:pb-4"
+          >
             {voice && recording && voice.startedAt !== null ? (
               <div data-recorder className="flex flex-col gap-2">
                 <p role="status" className="sr-only">
@@ -153,11 +167,10 @@ export function DemoView({ phase, stage, tutor, missingParams, onStart, onEnd, o
                     : null}
               </p>
             ) : null}
-          </>
+          </footer>
         ) : null}
 
         {phase === "connecting" ? <p className="text-ink-2">{t("connecting")}</p> : null}
-        {phase === "live" && agentVersion === null ? <p className="text-ink-2">{t("waiting")}</p> : null}
         {phase === "ended" ? (
           <p data-ended={ending ? "chapter" : "left"} className="text-ink-2">
             {ending ? t("chapterEnded") : t("ended")}

@@ -30,7 +30,7 @@ function Region({
 }) {
   return (
     <>
-      <h2 className="mb-3 text-sm font-semibold text-ink-2">{label}</h2>
+      <h2 className="mb-3 text-sm font-semibold text-ink-2 min-[80rem]:text-base min-[80rem]:leading-base">{label}</h2>
       <ul data-region={name} className="flex flex-col gap-3">
         <AnimatePresence custom={leaving}>
           {elements.map((element) => (
@@ -42,7 +42,7 @@ function Region({
   );
 }
 
-function StageScene({ state, restored }: { state: StageState; restored: ReadonlySet<string> }) {
+function StageScene({ state, restored, fitHeight }: { state: StageState; restored: ReadonlySet<string>; fitHeight: boolean }) {
   const t = useTranslations("Demo.stage");
   const figure = elementsIn(state, "figure");
   const board = elementsIn(state, "board");
@@ -57,6 +57,8 @@ function StageScene({ state, restored }: { state: StageState; restored: Readonly
   return (
     <StageSceneProvider value={info}>
       <StageLayout
+        fitHeight={fitHeight}
+        latestFigureItemId={figure.at(-1)?.id}
         figure={figure.length > 0 ? <FigureRegion elements={figure} /> : null}
         board={
           board.length > 0 ? <Region name="board" label={t("board")} elements={board} leaving={info.leaving} /> : null
@@ -69,7 +71,7 @@ function StageScene({ state, restored }: { state: StageState; restored: Readonly
   );
 }
 
-export function Stage({ state }: { state: StageState }) {
+export function Stage({ state, fitHeight = false }: { state: StageState; fitHeight?: boolean }) {
   const t = useTranslations("Demo.stage");
   const depth = state.aside.length;
   // When a Scene is put aside or restored, the elements now shown (a restored Scene's, or none)
@@ -85,13 +87,17 @@ export function Stage({ state }: { state: StageState }) {
   }
 
   return (
-    <section aria-label={t("label")} data-stage className="w-full">
+    <section
+      aria-label={t("label")}
+      data-stage
+      className={`w-full ${fitHeight ? "min-[80rem]:flex min-[80rem]:min-h-0 min-[80rem]:flex-1 min-[80rem]:flex-col" : ""}`}
+    >
       {state.elements.length === 0 ? (
         <p data-stage-empty className="rounded-md bg-panel px-4 py-3 text-ink-2">
           {t("empty")}
         </p>
       ) : null}
-      {state.elements.length === 0 ? null : <StageScene key={depth} state={state} restored={restored} />}
+      {state.elements.length === 0 ? null : <StageScene key={depth} state={state} restored={restored} fitHeight={fitHeight} />}
     </section>
   );
 }

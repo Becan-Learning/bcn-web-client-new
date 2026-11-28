@@ -1,36 +1,60 @@
 import type { ReactNode } from "react";
 import { STAGE_LAYOUT } from "@/lib/stage/layout";
+import type { Region } from "@/lib/stage/op";
+import { FitRegion } from "./fit";
 
-/* مواضع المناطق الثلاث. كل موضع يستقبل عقدة، والفارغ (null) لا يُرسم، فتتقاسم الباقية العرض.
-   المنطقة `figure` تُركَّب في موضعها دون مسّ بقية الملف. */
+function StageSlot({ name, className, fitHeight, latestItemId, children }: {
+  name: Region;
+  className: string;
+  fitHeight: boolean;
+  latestItemId?: string;
+  children: ReactNode;
+}) {
+  return fitHeight ? (
+    <FitRegion slot={name} className={className} latestItemId={latestItemId}>{children}</FitRegion>
+  ) : (
+    <div data-slot={name} className={className}>{children}</div>
+  );
+}
 
 export function StageLayout({
   figure,
   board,
   notes,
+  fitHeight = false,
+  latestFigureItemId,
 }: {
   figure?: ReactNode;
   board?: ReactNode;
   notes?: ReactNode;
+  fitHeight?: boolean;
+  latestFigureItemId?: string;
 }) {
+  const main = figure && board ? STAGE_LAYOUT.mainTogether : STAGE_LAYOUT.mainAlone;
+
   return (
-    <div data-stage-layout className={STAGE_LAYOUT.root}>
+    <div data-stage-layout className={`${STAGE_LAYOUT.root} ${fitHeight ? "min-[80rem]:min-h-0 min-[80rem]:flex-1" : ""}`}>
       {figure ? (
-        <div data-slot="figure" className={STAGE_LAYOUT.figure}>
+        <StageSlot
+          name="figure"
+          className={`${STAGE_LAYOUT.figure} ${main}`}
+          fitHeight={fitHeight}
+          latestItemId={latestFigureItemId}
+        >
           {figure}
-        </div>
+        </StageSlot>
       ) : null}
       {board || notes ? (
         <div data-slot="text" className={STAGE_LAYOUT.text}>
           {board ? (
-            <div data-slot="board" className={STAGE_LAYOUT.board}>
+            <StageSlot name="board" className={`${STAGE_LAYOUT.board} ${main}`} fitHeight={fitHeight}>
               {board}
-            </div>
+            </StageSlot>
           ) : null}
           {notes ? (
-            <div data-slot="notes" className={STAGE_LAYOUT.notes}>
+            <StageSlot name="notes" className={STAGE_LAYOUT.notes} fitHeight={fitHeight}>
               {notes}
-            </div>
+            </StageSlot>
           ) : null}
         </div>
       ) : null}
